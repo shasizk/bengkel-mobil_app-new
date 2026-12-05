@@ -292,6 +292,15 @@
                 </div>
             </div>
 
+            <div class="action-section">
+                <div class="action-text">
+                    <strong>Invoice resmi tersedia sebagai lampiran PDF</strong>
+                </div>
+                <p style="font-size: 14px; margin: 10px 0; color: #1f2937;">
+                    Unduh lampiran <strong>invoice-{{ $transaction->id }}.pdf</strong> untuk menyimpan atau mencetak invoice dengan rincian jasa, sparepart, dan total tagihan.
+                </p>
+            </div>
+
             <!-- Payment Status -->
             <div class="section">
                 <div class="section-title">💳 Status Pembayaran</div>

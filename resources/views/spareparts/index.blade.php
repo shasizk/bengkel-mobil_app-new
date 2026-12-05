@@ -5,7 +5,7 @@
         <div class="card border-0 shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h4 class="fw-bold mb-0" style="color: #1a2035;">Sparepart Inventory</h4>
-                @if(in_array($backendAuthUser->role ?? null, ['admin', 'owner'], true))
+                @if(($backendAuthUser->role ?? null) === 'admin')
                     <a href="{{ backend_route('admin.spareparts.create') }}" class="btn btn-primary btn-round px-4">
                         <i class="fa fa-plus me-1"></i> Add Sparepart
                     </a>
@@ -33,7 +33,7 @@
                             <td>Rp {{ number_format($s->price, 0, ',', '.') }}</td>
                             <td>
                                 <a href="{{ backend_route('admin.spareparts.show', [$s->id]) }}" class="btn btn-link btn-info p-2"><i class="fa fa-eye"></i></a>
-                                @if(in_array($backendAuthUser->role ?? null, ['admin', 'owner'], true))
+                                @if(($backendAuthUser->role ?? null) === 'admin')
                                     <a href="{{ backend_route('admin.spareparts.edit', [$s->id]) }}" class="btn btn-link btn-primary p-2"><i class="fa fa-edit"></i></a>
                                 @endif
                                 @if(($backendAuthUser->role ?? null) === 'admin')

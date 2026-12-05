@@ -95,7 +95,7 @@ Route::prefix('admin')->name('admin.')->middleware('backend.auth')->group(functi
         Route::get('/', [BookingController::class, 'index'])->name('index');
         Route::get('/{id}', [BookingController::class, 'show'])->name('show');
         Route::post('/{booking}/invoice', [TransactionController::class, 'createForBooking'])
-            ->middleware('role:admin,kasir,owner')
+            ->middleware('role:admin,kasir')
             ->name('invoice');
         Route::patch('/update-status/{id}/{status}', [BookingController::class, 'updateStatus'])
             ->middleware('role:admin,mekanik')
@@ -129,11 +129,11 @@ Route::prefix('admin')->name('admin.')->middleware('backend.auth')->group(functi
 
     Route::prefix('spareparts')->name('spareparts.')->group(function () {
         Route::get('/', [SparepartController::class, 'index'])->middleware('role:admin,owner')->name('index');
-        Route::get('/create', [SparepartController::class, 'create'])->middleware('role:admin,owner')->name('create');
-        Route::post('/', [SparepartController::class, 'store'])->middleware('role:admin,owner')->name('store');
+        Route::get('/create', [SparepartController::class, 'create'])->middleware('role:admin')->name('create');
+        Route::post('/', [SparepartController::class, 'store'])->middleware('role:admin')->name('store');
         Route::get('/{sparepart}', [SparepartController::class, 'show'])->middleware('role:admin,owner')->name('show');
-        Route::get('/{sparepart}/edit', [SparepartController::class, 'edit'])->middleware('role:admin,owner')->name('edit');
-        Route::match(['put', 'patch'], '/{sparepart}', [SparepartController::class, 'update'])->middleware('role:admin,owner')->name('update');
+        Route::get('/{sparepart}/edit', [SparepartController::class, 'edit'])->middleware('role:admin')->name('edit');
+        Route::match(['put', 'patch'], '/{sparepart}', [SparepartController::class, 'update'])->middleware('role:admin')->name('update');
         Route::delete('/{sparepart}', [SparepartController::class, 'destroy'])->middleware('role:admin')->name('destroy');
     });
 

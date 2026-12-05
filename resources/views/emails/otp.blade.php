@@ -3,121 +3,59 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kode OTP Verifikasi</title>
-    <style>
-        body {
-            margin: 0;
-            padding: 0;
-            background: #eef2f7;
-            font-family: Arial, Helvetica, sans-serif;
-            color: #0f172a;
-        }
-        .wrapper {
-            max-width: 680px;
-            margin: 0 auto;
-            padding: 28px 16px;
-        }
-        .card {
-            background: #ffffff;
-            border-radius: 20px;
-            overflow: hidden;
-            box-shadow: 0 20px 44px rgba(15, 23, 42, 0.12);
-        }
-        .hero {
-            padding: 28px;
-            background: linear-gradient(135deg, #fb923c 0%, #f97316 100%);
-            color: #ffffff;
-            text-align: center;
-        }
-        .hero small {
-            display: block;
-            letter-spacing: .18em;
-            text-transform: uppercase;
-            opacity: .72;
-            font-size: 11px;
-        }
-        .hero h1 {
-            margin: 12px 0 0;
-            font-size: 28px;
-            font-weight: bold;
-        }
-        .content {
-            padding: 24px 28px 30px;
-            line-height: 1.7;
-            font-size: 14px;
-            text-align: center;
-        }
-        .otp-box {
-            background: linear-gradient(135deg, #fef3c7 0%, #fef08a 100%);
-            border: 2px solid #f59e0b;
-            border-radius: 14px;
-            padding: 24px;
-            margin: 20px 0;
-            text-align: center;
-        }
-        .otp-code {
-            font-size: 42px;
-            font-weight: bold;
-            letter-spacing: 4px;
-            color: #ea580c;
-            font-family: 'Courier New', monospace;
-        }
-        .note {
-            background: #f0fdf4;
-            border: 1px solid #c9efd9;
-            border-radius: 10px;
-            padding: 14px;
-            margin: 16px 0;
-            font-size: 13px;
-            color: #166534;
-        }
-        .footer {
-            padding: 20px 28px;
-            background: #f8fafc;
-            border-top: 1px solid #e2e8f0;
-            font-size: 12px;
-            color: #64748b;
-            text-align: center;
-        }
-        .button {
-            display: inline-block;
-            padding: 12px 28px;
-            background: linear-gradient(135deg, #fb923c, #f97316);
-            color: #ffffff;
-            text-decoration: none;
-            border-radius: 999px;
-            font-weight: bold;
-            margin-top: 12px;
-        }
-    </style>
+    <title>Verifikasi Akun Raxy Garage</title>
 </head>
-<body>
-    <div class="wrapper">
-        <div class="card">
-            <div class="hero">
-                <small>Verifikasi Email</small>
-                <h1>Bengkel Mobil</h1>
-            </div>
-            <div class="content">
-                <p>Halo <strong>{{ $user->name }}</strong>,</p>
-                <p>Terima kasih telah mendaftar di Bengkel Mobil. Gunakan kode OTP di bawah ini untuk memverifikasi email Anda.</p>
-                
-                <div class="otp-box">
-                    <div class="otp-code">{{ $otp }}</div>
-                </div>
-                
-                <div class="note">
-                    <strong>⏱️ Catatan Penting:</strong><br>
-                    Kode OTP ini berlaku selama <strong>15 menit</strong>. Jangan bagikan kode ini kepada siapa pun.
-                </div>
-                
-                <p>Jika Anda tidak mendaftar untuk layanan ini, abaikan email ini.</p>
-            </div>
-            <div class="footer">
-                <p>© {{ now()->year }} Bengkel Mobil. Semua hak dilindungi.</p>
-                <p>Email ini dikirim karena ada permintaan pendaftaran akun baru dengan email ini.</p>
-            </div>
-        </div>
-    </div>
+<body style="margin:0;padding:0;background:#eef2f7;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f7;padding:32px 12px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+                    <tr>
+                        <td style="padding:28px 32px;background:#0f172a;color:#ffffff;">
+                            <div style="font-size:11px;font-weight:bold;letter-spacing:3px;text-transform:uppercase;color:#93c5fd;">Verifikasi Email</div>
+                            <div style="margin-top:8px;font-size:26px;font-weight:bold;letter-spacing:1px;">RAXY GARAGE</div>
+                            <div style="margin-top:5px;font-size:13px;color:#cbd5e1;">Aktivasi akun pelanggan</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:32px;">
+                            <p style="margin:0 0 12px;font-size:16px;">Halo <strong>{{ $user->name }}</strong>,</p>
+                            <p style="margin:0 0 22px;font-size:14px;line-height:1.7;color:#475569;">
+                                Terima kasih telah mendaftar di Raxy Garage. Masukkan kode berikut pada halaman verifikasi untuk mengaktifkan akun Anda.
+                            </p>
+
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 22px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;">
+                                <tr>
+                                    <td align="center" style="padding:22px 12px;">
+                                        <div style="font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#64748b;">Kode OTP</div>
+                                        <div style="margin-top:8px;font-family:'Courier New',monospace;font-size:36px;font-weight:bold;letter-spacing:8px;color:#0f172a;">{{ $otp }}</div>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:20px;background:#eff6ff;border-left:4px solid #0b7ec4;">
+                                <tr>
+                                    <td style="padding:13px 15px;font-size:13px;line-height:1.6;color:#334155;">
+                                        Kode berlaku selama <strong>15 menit</strong>. Demi keamanan, jangan bagikan kode ini kepada siapa pun.
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <p style="margin:0;font-size:13px;line-height:1.6;color:#64748b;">
+                                Jika Anda tidak merasa mendaftar, abaikan email ini. Akun tidak akan aktif tanpa verifikasi.
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:18px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;font-size:12px;line-height:1.6;color:#64748b;">
+                            <strong style="color:#0f172a;">RAXY GARAGE</strong><br>
+                            Email otomatis untuk verifikasi pendaftaran akun.<br>
+                            &copy; {{ now()->year }} Raxy Garage
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

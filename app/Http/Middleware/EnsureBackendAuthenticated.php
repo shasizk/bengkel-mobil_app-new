@@ -16,7 +16,15 @@ class EnsureBackendAuthenticated
 
     public function handle(Request $request, Closure $next): Response
     {
-        $requestedGuard = $request->query('ctx');
+        $requestedGuard = $request->query('ctx') ?? $request->input('ctx');
+
+        if (! in_array($requestedGuard, BackendAuth::BACKEND_GUARDS, true)
+            && count($this->backendAuth->activeGuards()) > 1) {
+            return redirect()
+                ->route('admin.login')
+                ->with('error', 'Halaman ini tidak memiliki konteks role. Silakan buka dari menu role yang sesuai.');
+        }
+
         $guard = $this->backendAuth->resolveGuard($request);
 
         if (! $guard || ! auth($guard)->check()) {
@@ -26,8 +34,7 @@ class EnsureBackendAuthenticated
         }
 
         if (in_array($requestedGuard, BackendAuth::BACKEND_GUARDS, true)
-            && $requestedGuard !== $guard
-            && ! in_array($request->method(), ['GET', 'HEAD'], true)) {
+            && $requestedGuard !== $guard) {
             return redirect()
                 ->route('admin.login', ['ctx' => $requestedGuard])
                 ->with('error', 'Sesi role tidak sesuai dengan halaman ini. Silakan masuk kembali.');

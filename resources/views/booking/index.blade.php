@@ -155,7 +155,7 @@
                                                     <button type="submit" class="btn btn-sm btn-dark w-100 shadow-sm">Konfirmasi Selesai</button>
                                                 </form>
 
-                                            @elseif(in_array($adminRole, ['admin', 'kasir', 'owner'], true) && $booking->transaction)
+                                            @elseif(in_array($adminRole, ['admin', 'kasir'], true) && $booking->transaction)
                                                 @if(($booking->transaction->payment->payment_status ?? 'unpaid') === 'paid')
                                                     <span class="badge bg-success w-100 py-2">Sudah Dibayar</span>
                                                 @else
@@ -164,7 +164,7 @@
                                                     </a>
                                                 @endif
 
-                                            @elseif(in_array($adminRole, ['admin', 'kasir', 'owner'], true) && $booking->status === 'completed')
+                                            @elseif(in_array($adminRole, ['admin', 'kasir'], true) && $booking->status === 'completed')
                                                 <form action="{{ backend_route('admin.booking.invoice', [$booking->id]) }}" method="POST">
                                                     @csrf
                                                     <button type="submit" class="btn btn-sm btn-success w-100">
@@ -201,7 +201,7 @@
 </div>
 
 @php
-    $canSyncPayments = in_array($backendAuthUser?->role, ['admin', 'kasir', 'owner'], true);
+    $canSyncPayments = in_array($backendAuthUser?->role, ['admin', 'kasir'], true);
     $pendingPaymentSyncUrls = $canSyncPayments
         ? $bookings
             ->map(fn ($booking) => $booking->transaction?->payment)

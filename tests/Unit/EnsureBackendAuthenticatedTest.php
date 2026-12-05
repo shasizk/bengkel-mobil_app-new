@@ -19,6 +19,9 @@ class EnsureBackendAuthenticatedTest extends TestCase
 
         $backendAuth = $this->createMock(BackendAuth::class);
         $backendAuth->expects($this->once())
+            ->method('activeGuards')
+            ->willReturn([]);
+        $backendAuth->expects($this->once())
             ->method('resolveGuard')
             ->with($request)
             ->willReturn($role);
@@ -38,6 +41,49 @@ class EnsureBackendAuthenticatedTest extends TestCase
 
         $this->assertSame('/admin/payment', parse_url($response->getTargetUrl(), PHP_URL_PATH));
         $this->assertSame('ctx='.$role, parse_url($response->getTargetUrl(), PHP_URL_QUERY));
+    }
+
+    public function test_unscoped_backend_request_is_rejected_when_multiple_roles_are_authenticated(): void
+    {
+        $request = Request::create('/admin/payment');
+
+        $backendAuth = $this->createMock(BackendAuth::class);
+        $backendAuth->expects($this->once())
+            ->method('activeGuards')
+            ->willReturn(['admin', 'owner']);
+        $backendAuth->expects($this->never())
+            ->method('resolveGuard');
+
+        $response = (new EnsureBackendAuthenticated($backendAuth))
+            ->handle($request, fn () => response('OK'));
+
+        $this->assertSame(route('admin.login'), $response->getTargetUrl());
+    }
+
+    public function test_request_with_an_unavailable_role_does_not_fall_back_to_another_role(): void
+    {
+        $request = Request::create('/admin/payment?ctx=owner');
+
+        $backendAuth = $this->createMock(BackendAuth::class);
+        $backendAuth->expects($this->once())
+            ->method('resolveGuard')
+            ->with($request)
+            ->willReturn('admin');
+
+        $guard = $this->createMock(StatefulGuard::class);
+        $guard->expects($this->once())
+            ->method('check')
+            ->willReturn(true);
+
+        Auth::shouldReceive('guard')
+            ->once()
+            ->with('admin')
+            ->andReturn($guard);
+
+        $response = (new EnsureBackendAuthenticated($backendAuth))
+            ->handle($request, fn () => response('OK'));
+
+        $this->assertSame(route('admin.login', ['ctx' => 'owner']), $response->getTargetUrl());
     }
 
     public static function backendRoles(): array

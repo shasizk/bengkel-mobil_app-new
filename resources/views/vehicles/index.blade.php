@@ -8,7 +8,7 @@
         <div class="card shadow-sm border-0">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <div class="card-title">All Vehicles</div>
-                @if(in_array(($backendAuthUser->role ?? null), ['admin', 'owner', 'kasir'], true))
+                @if(($backendAuthUser->role ?? null) === 'admin')
                     <a href="{{ backend_route('admin.vehicles.create') }}" class="btn btn-primary btn-round px-4">
                         <i class="fa fa-plus me-1"></i> Add Vehicle
                     </a>
@@ -38,7 +38,7 @@
                                 <td>{{ $v->owner_name ?? $v->user->name ?? 'Guest' }}</td>
                                 <td class="text-center">
                                     <a href="{{ backend_route('admin.vehicles.show', [$v->id]) }}" class="btn btn-link btn-info p-2"><i class="fa fa-eye"></i></a>
-                                    @if(in_array(($backendAuthUser->role ?? null), ['admin', 'owner', 'kasir'], true))
+                                    @if(($backendAuthUser->role ?? null) === 'admin')
                                         <a href="{{ backend_route('admin.vehicles.edit', [$v->id]) }}" class="btn btn-link btn-primary p-2"><i class="fa fa-edit"></i></a>
 
                                         <button type="button" class="btn btn-link btn-danger p-2" onclick="hapusData('{{ $v->id }}')">
@@ -49,6 +49,8 @@
                                             @csrf
                                             @method('DELETE')
                                         </form>
+                                    @else
+                                        <span class="text-muted small">Read only</span>
                                     @endif
                                 </td>
                             </tr>
