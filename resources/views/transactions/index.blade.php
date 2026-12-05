@@ -19,7 +19,7 @@
                     <option value="qris">QRIS</option>
                 </select>
                 @if(in_array($backendAuthUser->role ?? null, ['admin', 'kasir', 'owner'], true))
-                    <a href="{{ backend_route('admin.transactions.create') }}" class="btn btn-primary btn-round">+ Transaksi Baru</a>
+                    <a href="{{ backend_route('admin.transactions.create') }}" class="btn btn-primary btn-round">+ Transaksi Offline</a>
                 @endif
             </div>
         </div>
@@ -40,17 +40,24 @@
                     </thead>
                     <tbody>
                         @foreach($transactions as $t)
+                        @php
+                            $vehicle = $t->booking?->vehicle;
+                            $customerName = $t->booking?->user?->name
+                                ?? $vehicle?->user?->name
+                                ?? $vehicle?->owner_name
+                                ?? 'Walk-in';
+                        @endphp
                         <tr
                             data-search-row="1"
-                            data-search-text="#TRX-{{ $t->id }} {{ $t->booking->vehicle->user->name ?? '' }} {{ $t->booking->vehicle->license_plate ?? '' }} {{ $t->booking->vehicle->brand ?? '' }} {{ $t->booking->vehicle->model ?? '' }} {{ $t->mekanik->name ?? ($t->booking->mechanic->name ?? '') }} {{ $t->payment->payment_code ?? '' }}"
+                            data-search-text="#TRX-{{ $t->id }} {{ $customerName }} {{ $vehicle->license_plate ?? '' }} {{ $vehicle->brand ?? '' }} {{ $vehicle->model ?? '' }} {{ $t->mekanik->name ?? ($t->booking->mechanic->name ?? '') }} {{ $t->payment->payment_code ?? '' }}"
                             data-payment-status="{{ $t->payment->payment_status ?? 'unpaid' }}"
                             data-payment-method="{{ $t->payment->payment_method ?? 'cash' }}"
                         >
                             <td><span class="badge badge-info">#TRX-{{ $t->id }}</span></td>
                             <td><span class="fw-bold">{{ $t->payment->payment_code ?? '-' }}</span></td>
                             <td>
-                                <strong>{{ $t->booking->vehicle->user->name }}</strong><br>
-                                <small>{{ $t->booking->vehicle->brand }} - {{ $t->booking->vehicle->license_plate }}</small>
+                                <strong>{{ $customerName }}</strong><br>
+                                <small>{{ $vehicle->brand ?? '-' }} - {{ $vehicle->license_plate ?? '-' }}</small>
                             </td>
                             <td>{{ $t->mekanik->name ?? ($t->booking->mechanic->name ?? '-') }}</td>
                             <td class="fw-bold text-primary">Rp {{ number_format($t->grand_total, 0, ',', '.') }}</td>

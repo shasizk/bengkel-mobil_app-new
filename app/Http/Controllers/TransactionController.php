@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Mail\TransactionPaidInvoiceMail;
 use App\Models\Booking;
+use App\Models\BookingService;
 use App\Models\Payment;
 use App\Models\Sparepart;
 use App\Models\Transaction;
+use App\Models\Service;
+use App\Models\Vehicle;
 use App\Models\TransactionSparepart;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -37,87 +40,156 @@ class TransactionController extends Controller
 
     public function create(Request $request)
     {
-        $selectedId = $request->query('booking_id');
-
-        $bookings = Booking::with(['vehicle.user', 'services.service', 'mechanic'])
-            ->where(function ($query) use ($selectedId) {
-                $query->where('status', 'completed')
-                    ->whereDoesntHave('transaction.payment', function ($paymentQuery) {
-                        $paymentQuery->where('payment_status', 'paid');
-                    });
-
-                if ($selectedId) {
-                    $query->orWhere('id', $selectedId);
-                }
-            })
-            ->get()
-            ->map(function ($booking) {
-                $booking->service_total = (float) $booking->services->sum('price');
-                $booking->service_summary = $booking->services
-                    ->map(fn ($item) => $item->service?->service_name)
-                    ->filter()
-                    ->values()
-                    ->all();
-                $booking->mechanic_name = $booking->mechanic?->name;
-
-                return $booking;
-            });
         $spareparts = Sparepart::where('stock', '>', 0)->get();
+        $vehicles = Vehicle::with('user')->orderBy('license_plate')->get();
+        $services = Service::orderBy('service_name')->get();
 
         return view('transactions.create', [
-            'bookings' => $bookings,
             'spareparts' => $spareparts,
-            'selected_id' => $selectedId,
+            'vehicles' => $vehicles,
+            'services' => $services,
         ]);
+    }
+
+    public function createForBooking(Booking $booking): RedirectResponse
+    {
+        if ($booking->status !== 'completed') {
+            return redirect()
+                ->to(backend_route('admin.booking.index'))
+                ->with('error', 'Tagihan hanya dapat dibuat setelah servis selesai.');
+        }
+
+        $transaction = DB::transaction(function () use ($booking) {
+            $lockedBooking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+
+            if ($lockedBooking->status !== 'completed') {
+                return null;
+            }
+
+            $transaction = Transaction::where('booking_id', $lockedBooking->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($transaction) {
+                return $transaction;
+            }
+
+            $totalService = (float) BookingService::where('booking_id', $lockedBooking->id)->sum('price');
+
+            if ($totalService <= 0) {
+                return null;
+            }
+
+            return Transaction::create([
+                'booking_id' => $lockedBooking->id,
+                'mekanik_id' => $lockedBooking->mekanik_id,
+                'kasir_id' => backend_user()?->id,
+                'total_service' => $totalService,
+                'total_sparepart' => 0,
+                'grand_total' => $totalService,
+            ]);
+        });
+
+        if (! $transaction) {
+            return redirect()
+                ->to(backend_route('admin.booking.index'))
+                ->with('error', 'Tagihan tidak dapat dibuat karena booking belum memiliki layanan dengan total valid.');
+        }
+
+        return redirect()
+            ->to(backend_route('admin.payment.create', [$transaction->id]))
+            ->with('success', 'Tagihan booking berhasil dibuat. Periksa total dan metode pembayaran sebelum menyimpan.');
     }
 
     public function store(Request $request)
     {
         $request->validate([
-            'booking_id' => 'required|exists:bookings,id',
-            'mekanik_id' => 'nullable|exists:users,id',
+            'vehicle_id' => 'nullable|exists:vehicles,id',
+            'owner_name' => 'nullable|string|max:255',
+            'license_plate' => 'nullable|string|max:50',
+            'brand' => 'nullable|string|max:255',
+            'model' => 'nullable|string|max:255',
+            'year' => 'nullable|digits:4|integer|min:1900|max:' . now()->year,
+            'color' => 'nullable|string|max:50',
+            'complaint' => 'nullable|string',
+            'service_ids' => 'nullable|array',
+            'service_ids.*' => 'exists:services,id',
+            'sparepart_id' => 'nullable|array',
+            'sparepart_id.*' => 'nullable',
+            'qty' => 'nullable|array',
+            'price' => 'nullable|array',
+            'new_sparepart_name' => 'nullable|array',
+            'new_sparepart_brand' => 'nullable|array',
+            'new_sparepart_stock' => 'nullable|array',
+            'new_sparepart_price' => 'nullable|array',
             'total_service' => 'nullable|numeric|min:0',
             'payment_method' => 'required|in:cash,transfer,qris',
             'payment_status' => 'required|in:unpaid,partial,paid',
         ]);
 
-        $existingTransaction = Transaction::with('payment')
-            ->where('booking_id', $request->booking_id)
-            ->latest('id')
-            ->first();
-
-        if ($existingTransaction) {
-            $existingPaymentStatus = $existingTransaction->payment?->payment_status;
-
-            if ($existingPaymentStatus === 'paid') {
-                return redirect()
-                    ->to(backend_route('admin.transactions.show', [$existingTransaction->id]))
-                    ->with('error', 'Booking ini sudah lunas. Invoice terbaru sudah tersedia dan tidak bisa dibuat pembayaran ulang.');
-            }
-
-            return redirect()
-                ->to(backend_route('admin.transactions.show', [$existingTransaction->id]))
-                ->with('warning', 'Booking ini sudah memiliki invoice aktif. Silakan lanjutkan pembayaran pada invoice tersebut.');
+        if (! $request->filled('vehicle_id')) {
+            $request->validate([
+                'license_plate' => 'required|string|max:50|unique:vehicles,license_plate',
+                'brand' => 'required|string|max:255',
+                'model' => 'required|string|max:255',
+            ]);
         }
 
         DB::beginTransaction();
 
         try {
-            $booking = Booking::with(['user', 'services.service', 'mechanic'])->findOrFail($request->booking_id);
-            $defaultService = (float) $booking->services->sum('price');
+            if ($request->filled('vehicle_id')) {
+                $vehicle = Vehicle::findOrFail($request->vehicle_id);
+
+                if ($request->filled('owner_name')) {
+                    $vehicle->update(['owner_name' => $request->owner_name]);
+                }
+            } else {
+                $vehicle = Vehicle::create([
+                    'user_id' => null,
+                    'owner_name' => $request->owner_name,
+                    'brand' => $request->brand,
+                    'model' => $request->model,
+                    'year' => $request->year,
+                    'license_plate' => strtoupper($request->license_plate),
+                    'color' => $request->color,
+                ]);
+            }
+
+            $booking = Booking::create([
+                'user_id' => null,
+                'vehicle_id' => $vehicle->id,
+                'mekanik_id' => null,
+                'booking_date' => today()->toDateString(),
+                'booking_time' => now()->format('H:i'),
+                'status' => 'pending',
+                'complaint' => $request->complaint ?: 'Transaksi langsung / walk-in',
+                'payment_preference' => $request->payment_method,
+                'booking_source' => 'offline',
+            ]);
+
+            $selectedServices = collect();
+
+            foreach ($request->input('service_ids', []) as $serviceId) {
+                $service = Service::findOrFail($serviceId);
+                $selectedServices->push($service);
+
+                BookingService::create([
+                    'booking_id' => $booking->id,
+                    'service_id' => $service->id,
+                    'price' => $service->price,
+                ]);
+            }
+
+            $defaultService = (float) $selectedServices->sum('price');
             $totalService = $request->filled('total_service')
                 ? (float) $request->total_service
                 : $defaultService;
-            $assignedMechanicId = $booking->mekanik_id ?: $request->mekanik_id;
-
-            if (! $assignedMechanicId) {
-                throw new \RuntimeException('Booking belum memiliki mekanik penanggung jawab.');
-            }
             $totalSparepart = 0;
 
             $transaction = Transaction::create([
-                'booking_id' => $request->booking_id,
-                'mekanik_id' => $assignedMechanicId,
+                'booking_id' => $booking->id,
+                'mekanik_id' => null,
                 'kasir_id' => backend_user()?->id,
                 'total_service' => $totalService,
                 'total_sparepart' => 0,
@@ -126,10 +198,6 @@ class TransactionController extends Controller
 
             if ($request->has('sparepart_id')) {
                 foreach ($request->sparepart_id as $key => $sparepartId) {
-                    if (! $sparepartId) {
-                        continue;
-                    }
-
                     $qty = (int) ($request->qty[$key] ?? 0);
                     $price = (float) ($request->price[$key] ?? 0);
 
@@ -137,7 +205,42 @@ class TransactionController extends Controller
                         continue;
                     }
 
-                    $sparepart = Sparepart::findOrFail($sparepartId);
+                    $sparepart = null;
+
+                    if ($sparepartId === 'new') {
+                        $newName = trim((string) ($request->new_sparepart_name[$key] ?? ''));
+                        $newBrand = trim((string) ($request->new_sparepart_brand[$key] ?? ''));
+                        $newStock = (int) ($request->new_sparepart_stock[$key] ?? 0);
+                        $newPrice = (float) ($request->new_sparepart_price[$key] ?? 0);
+
+                        if ($newName === '' || $newBrand === '' || $newStock < 1 || $newPrice <= 0) {
+                            throw new \RuntimeException('Data sparepart baru harus lengkap.');
+                        }
+
+                        $sparepart = Sparepart::firstOrCreate(
+                            [
+                                'name' => $newName,
+                                'brand' => $newBrand,
+                            ],
+                            [
+                                'stock' => $newStock,
+                                'price' => $newPrice,
+                            ]
+                        );
+
+                        if (! $sparepart->wasRecentlyCreated) {
+                            $sparepart->stock = (int) $sparepart->stock + $newStock;
+                            $sparepart->price = $newPrice;
+                            $sparepart->save();
+                        }
+
+                        $price = $newPrice;
+                        $sparepartId = $sparepart->id;
+                    } elseif ($sparepartId) {
+                        $sparepart = Sparepart::findOrFail($sparepartId);
+                    } else {
+                        continue;
+                    }
 
                     if ($sparepart->stock < $qty) {
                         throw new \RuntimeException("Stok {$sparepart->name} tidak cukup.");
@@ -178,8 +281,7 @@ class TransactionController extends Controller
             ]);
 
             if ($paymentStatus === 'paid') {
-                $this->sendPaidInvoiceEmail($payment->fresh('transaction.booking.user', 'transaction.booking.vehicle', 'transaction.booking.services.service', 'transaction.mekanik', 'transaction.kasir', 'transaction.details.sparepart', 'transaction.payment'));
-                $this->finalizeBookingOnPaid($payment->fresh('transaction.booking'));
+                $booking->update(['status' => 'completed']);
             }
 
             DB::commit();
@@ -260,7 +362,11 @@ class TransactionController extends Controller
         $serverKey = (string) config('services.midtrans.serverKey');
         $expectedSignature = hash('sha512', $orderId . ($payload['status_code'] ?? '') . ($payload['gross_amount'] ?? '') . $serverKey);
 
-        if ($serverKey && $signatureKey && ! hash_equals($expectedSignature, $signatureKey)) {
+        if (! $serverKey) {
+            return response()->json(['message' => 'Server Key Midtrans belum dikonfigurasi.'], 503);
+        }
+
+        if (! $signatureKey || ! hash_equals($expectedSignature, $signatureKey)) {
             return response()->json(['message' => 'Signature callback Midtrans tidak valid.'], 403);
         }
 
@@ -279,24 +385,82 @@ class TransactionController extends Controller
     {
         $payload = $request->validate([
             'order_id' => 'required|string',
-            'transaction_status' => 'required|string',
-            'payment_type' => 'nullable|string',
-            'fraud_status' => 'nullable|string',
-            'gross_amount' => 'nullable',
         ]);
 
-        $payment = Payment::where('payment_code', $payload['order_id'])->first();
+        $payment = Payment::with('transaction.booking')
+            ->where('payment_code', $payload['order_id'])
+            ->first();
 
         if (! $payment) {
             return response()->json(['message' => 'Payment tidak ditemukan.'], 404);
         }
 
-        [$paymentStatus, $gatewayStatus] = $this->resolveGatewayStatus($payload['transaction_status'], $payload['fraud_status'] ?? null);
-        $this->applyGatewayStatus($payment, $payload, $paymentStatus, $gatewayStatus);
+        $client = auth('client')->user();
+        $staff = backend_user();
+        $clientOwnsPayment = $client
+            && (int) ($payment->transaction?->booking?->user_id ?? 0) === (int) $client->id;
+        $staffCanSyncPayment = $staff && in_array($staff->role, ['admin', 'kasir', 'owner'], true);
+
+        if (! $clientOwnsPayment && ! $staffCanSyncPayment) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke pembayaran ini.'], 403);
+        }
+
+        $statusPayload = $this->fetchMidtransStatusPayload($payment->payment_code, []);
+
+        if (empty($statusPayload['transaction_status'])) {
+            return response()->json(['message' => 'Status Midtrans belum dapat diverifikasi.'], 422);
+        }
+
+        [$paymentStatus, $gatewayStatus] = $this->resolveGatewayStatus(
+            $statusPayload['transaction_status'],
+            $statusPayload['fraud_status'] ?? null
+        );
+        $statusPayload['order_id'] = $payment->payment_code;
+        $this->applyGatewayStatus($payment, $statusPayload, $paymentStatus, $gatewayStatus);
 
         return response()->json([
             'message' => 'Status pembayaran berhasil disinkronkan.',
             'payment_status' => $paymentStatus,
+        ]);
+    }
+
+    public function syncClientPaymentStatus(Request $request): JsonResponse
+    {
+        $payload = $request->validate([
+            'order_id' => 'required|string',
+        ]);
+
+        $client = auth('client')->user();
+
+        if (! $client) {
+            return response()->json(['message' => 'Silakan login sebagai customer.'], 401);
+        }
+
+        $payment = Payment::with('transaction.booking.vehicle')
+            ->where('payment_code', $payload['order_id'])
+            ->first();
+
+        if (! $payment || (int) ($payment->transaction?->booking?->user_id ?? 0) !== (int) $client->id) {
+            return response()->json(['message' => 'Pembayaran tidak valid untuk akun ini.'], 404);
+        }
+
+        $statusPayload = $this->fetchMidtransStatusPayload($payment->payment_code, []);
+
+        if (empty($statusPayload['transaction_status'])) {
+            return response()->json(['message' => 'Status Midtrans belum dapat diverifikasi.'], 422);
+        }
+
+        [$paymentStatus, $gatewayStatus] = $this->resolveGatewayStatus(
+            $statusPayload['transaction_status'],
+            $statusPayload['fraud_status'] ?? null
+        );
+
+        $statusPayload['order_id'] = $payment->payment_code;
+        $this->applyGatewayStatus($payment, $statusPayload, $paymentStatus, $gatewayStatus);
+
+        return response()->json([
+            'payment_status' => $paymentStatus,
+            'gateway_status' => $gatewayStatus,
         ]);
     }
 
@@ -321,19 +485,16 @@ class TransactionController extends Controller
                 ->with('error', 'Pembayaran tidak valid untuk akun ini.');
         }
 
-        $payload = [
-            'order_id' => $orderId,
-            'transaction_status' => (string) $request->query('transaction_status', ''),
-            'fraud_status' => (string) $request->query('fraud_status', ''),
-            'payment_type' => (string) $request->query('payment_type', ''),
-            'gross_amount' => (string) $request->query('gross_amount', ''),
-        ];
+        $payload = $this->fetchMidtransStatusPayload($orderId, []);
 
-        if ($payload['transaction_status'] === '' || $payload['transaction_status'] === 'pending') {
-            $payload = $this->fetchMidtransStatusPayload($orderId, $payload);
+        if (empty($payload['transaction_status'])) {
+            return redirect()
+                ->route('client.history')
+                ->with('warning', 'Status pembayaran belum dapat diverifikasi. Silakan cek kembali riwayat booking Anda.');
         }
 
-        [$paymentStatus, $gatewayStatus] = $this->resolveGatewayStatus($payload['transaction_status'] ?: 'pending', $payload['fraud_status'] ?: null);
+        [$paymentStatus, $gatewayStatus] = $this->resolveGatewayStatus($payload['transaction_status'], $payload['fraud_status'] ?? null);
+        $payload['order_id'] = $orderId;
         $this->applyGatewayStatus($payment, $payload, $paymentStatus, $gatewayStatus);
 
         $flashType = $paymentStatus === 'paid' ? 'success' : 'warning';
@@ -444,29 +605,18 @@ class TransactionController extends Controller
             'amount_paid' => $paymentStatus === 'paid'
                 ? (float) ($payload['gross_amount'] ?? $payment->transaction?->grand_total ?? $payment->amount_paid)
                 : ($paymentStatus === 'partial' ? $payment->amount_paid : 0),
-            'paid_at' => $paymentStatus === 'paid' ? Carbon::now() : null,
+            'paid_at' => $paymentStatus === 'paid' ? ($payment->paid_at ?? Carbon::now()) : null,
         ];
 
         $this->updatePaymentGatewayData($payment, $data);
 
+        if ($paymentStatus === 'paid') {
+            $payment->loadMissing('transaction.booking');
+            $payment->transaction?->booking?->update(['status' => 'completed']);
+        }
+
         if ($previousStatus !== 'paid' && $paymentStatus === 'paid') {
             $this->sendPaidInvoiceEmail($payment->fresh('transaction.booking.user', 'transaction.booking.vehicle', 'transaction.booking.services.service', 'transaction.mekanik', 'transaction.kasir', 'transaction.details.sparepart', 'transaction.payment'));
-            $this->finalizeBookingOnPaid($payment->fresh('transaction.booking'));
-        }
-    }
-
-    protected function finalizeBookingOnPaid(?Payment $payment): void
-    {
-        $booking = $payment?->transaction?->booking;
-
-        if (! $booking) {
-            return;
-        }
-
-        if ($booking->status !== 'completed' && $booking->status !== 'cancelled') {
-            $booking->update([
-                'status' => 'completed',
-            ]);
         }
     }
 

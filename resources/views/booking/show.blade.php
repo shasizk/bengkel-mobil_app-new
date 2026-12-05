@@ -31,7 +31,16 @@
                             <tr><td>Warna</td><td class="fw-bold">: {{ $booking->vehicle->color ?? '-' }}</td></tr>
                             <tr><td>Tanggal</td><td class="fw-bold">: {{ \Carbon\Carbon::parse($booking->booking_date)->format('d M Y') }}</td></tr>
                             <tr><td>Jam</td><td class="fw-bold">: {{ $booking->booking_time }}</td></tr>
-                            <tr><td>Status</td><td class="fw-bold">: <span class="badge bg-secondary text-uppercase">{{ str_replace('_', ' ', $booking->status) }}</span></td></tr>
+                            @php
+                                $statusStyle = [
+                                    'pending' => 'background:#e2e8f0;color:#475569;',
+                                    'confirmed' => 'background:#2563eb;color:#ffffff;',
+                                    'in_progress' => 'background:#dc2626;color:#ffffff;',
+                                    'completed' => 'background:#16a34a;color:#ffffff;',
+                                    'cancelled' => 'background:#ef4444;color:#ffffff;',
+                                ][$booking->status] ?? 'background:#64748b;color:#ffffff;';
+                            @endphp
+                            <tr><td>Status</td><td class="fw-bold">: <span class="badge text-uppercase" style="{{ $statusStyle }}">{{ str_replace('_', ' ', $booking->status) }}</span></td></tr>
                         </table>
                         </div>
                     </div>

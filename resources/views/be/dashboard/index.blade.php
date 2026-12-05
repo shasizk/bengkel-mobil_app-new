@@ -70,7 +70,7 @@
       </div>
     </div>
 
-    <div class="row mb-4">
+    <div class="row g-4 mb-4 align-items-stretch">
       <div class="col-lg-8 mb-4">
         <div class="card dashboard-hero-card text-white h-100">
           <div class="card-body p-4 p-lg-5">
@@ -106,7 +106,7 @@
       </div>
     </div>
 
-    <div class="row">
+    <div class="row g-4 align-items-stretch">
       <div class="col-lg-8 mb-4">
         <div class="card dashboard-chart-card h-100">
           <div class="card-header">
@@ -150,7 +150,21 @@
                       <td>{{ $booking->user->name ?? '-' }}</td>
                       <td>{{ $booking->vehicle->brand ?? '-' }} {{ $booking->vehicle->model ?? '' }}</td>
                       <td>{{ $booking->services->pluck('service.service_name')->filter()->implode(', ') ?: '-' }}</td>
-                      <td><span class="badge bg-light text-dark text-uppercase">{{ str_replace('_', ' ', $booking->status) }}</span></td>
+                      <td>
+                        @if($booking->status === 'pending')
+                          <span class="badge text-uppercase" style="background:#e2e8f0;color:#475569;">{{ str_replace('_', ' ', $booking->status) }}</span>
+                        @elseif($booking->status === 'confirmed')
+                          <span class="badge text-uppercase" style="background:#2563eb;color:#ffffff;">{{ str_replace('_', ' ', $booking->status) }}</span>
+                        @elseif($booking->status === 'in_progress')
+                          <span class="badge text-uppercase" style="background:#dc2626;color:#ffffff;">{{ str_replace('_', ' ', $booking->status) }}</span>
+                        @elseif($booking->status === 'completed')
+                          <span class="badge text-uppercase" style="background:#16a34a;color:#ffffff;">{{ str_replace('_', ' ', $booking->status) }}</span>
+                        @elseif($booking->status === 'cancelled')
+                          <span class="badge text-uppercase" style="background:#ef4444;color:#ffffff;">{{ str_replace('_', ' ', $booking->status) }}</span>
+                        @else
+                          <span class="badge text-uppercase" style="background:#64748b;color:#ffffff;">{{ str_replace('_', ' ', $booking->status) }}</span>
+                        @endif
+                      </td>
                     </tr>
                   @empty
                     <tr><td colspan="5" class="text-center text-muted">Belum ada booking.</td></tr>

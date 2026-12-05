@@ -20,6 +20,7 @@
 
     <!-- MAIN CSS -->
     <link rel="stylesheet" href="{{asset('fe/assets/css/style.css')}}">
+    <link rel="stylesheet" href="{{asset('fe/assets/css/client-responsive.css')}}">
     <style>
       :root {
         --fe-ink: #0f172a;
@@ -32,6 +33,22 @@
           radial-gradient(circle at top left, rgba(13, 148, 136, 0.16), transparent 22%),
           radial-gradient(circle at bottom right, rgba(14, 116, 144, 0.14), transparent 24%),
           linear-gradient(180deg, #eff6ff 0%, #ffffff 22%, #f8fafc 100%);
+        overflow-x: hidden;
+      }
+      img, video, canvas, svg {
+        max-width: 100%;
+      }
+      .container,
+      .container-fluid {
+        max-width: 100%;
+      }
+      .site-navbar,
+      .site-navbar .container,
+      main,
+      .page-inner,
+      .card,
+      .table-responsive {
+        max-width: 100%;
       }
       .client-account-menu { position: relative; display: inline-block; max-width: 220px; }
       .client-account-trigger { display: inline-flex; align-items: center; gap: 8px; }
@@ -187,6 +204,47 @@
         visibility: visible;
         transform: translateY(0);
       }
+      .login-choice-menu {
+        position: relative;
+      }
+
+      .login-choice-dropdown {
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        min-width: 210px;
+        padding: 8px 0;
+        border-radius: 14px;
+        background: #ffffff;
+        box-shadow: 0 18px 45px rgba(15, 23, 42, 0.16);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(8px);
+        transition: all 0.2s ease;
+        z-index: 50;
+        text-align: left;
+      }
+
+      .login-choice-menu:hover .login-choice-dropdown,
+      .login-choice-menu:focus-within .login-choice-dropdown {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+      }
+
+      .login-choice-dropdown a {
+        display: block;
+        padding: 10px 16px;
+        color: #0f172a;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .login-choice-dropdown a:hover {
+        background: #f1f5f9;
+        color: #0f766e;
+      }
       .client-account-dropdown a,
       .client-account-dropdown button {
         width: 100%;
@@ -219,10 +277,108 @@
           height: 32px;
         }
       }
+      @media (max-width: 767.98px) {
+        .site-navbar {
+          padding: 8px 8px 0;
+        }
+        .site-navbar .container {
+          width: calc(100% - 16px);
+          margin: 0 auto;
+          border-radius: 14px;
+        }
+        .site-navbar .brand-cluster {
+          gap: 7px;
+        }
+        .site-logo a {
+          max-width: 190px;
+          font-size: 12px;
+        }
+        .site-navbar .row {
+          margin: 0;
+        }
+        .site-navbar [class^="col-"] {
+          padding-left: 6px;
+          padding-right: 6px;
+        }
+        .site-mobile-menu {
+          width: 270px;
+        }
+        body.offcanvas-menu {
+          overflow-x: hidden;
+        }
+        .site-mobile-menu-body {
+          overflow-x: hidden;
+          overflow-y: auto;
+          max-height: calc(100vh - 56px);
+        }
+        .container,
+        .container-fluid {
+          padding-left: 12px;
+          padding-right: 12px;
+        }
+        .row {
+          margin-left: -8px;
+          margin-right: -8px;
+        }
+        .row > [class^="col-"],
+        .row > [class*=" col-"] {
+          padding-left: 8px;
+          padding-right: 8px;
+        }
+        .card,
+        .border,
+        .shadow,
+        .shadow-sm,
+        .shadow-lg {
+          max-width: 100%;
+        }
+        .table-responsive {
+          -webkit-overflow-scrolling: touch;
+        }
+        .btn,
+        .form-control,
+        .form-select,
+        input,
+        select,
+        textarea {
+          max-width: 100%;
+        }
+        .text-md-right,
+        .text-lg-right {
+          text-align: left !important;
+        }
+        .site-section,
+        .client-profile-shell {
+          overflow-x: hidden;
+        }
+        .d-flex.flex-wrap,
+        .d-flex.justify-content-between,
+        .d-flex.justify-content-end {
+          flex-wrap: wrap;
+        }
+        .btn,
+        .badge {
+          white-space: normal;
+        }
+        .form-row {
+          margin-left: 0;
+          margin-right: 0;
+        }
+        .form-row > [class*="col-"] {
+          padding-left: 0;
+          padding-right: 0;
+        }
+        .site-footer {
+          text-align: left;
+        }
+        .site-footer [class^="col-"] {
+          margin-bottom: 20px;
+        }
+      }
     </style>
   </head>
 
-  <body data-spy="scroll" data-target=".site-navbar-target" data-offset="300">
+  <body class="client-site" data-spy="scroll" data-target=".site-navbar-target" data-offset="300">
     @php($frontendUser = auth('client')->user())
 
     
@@ -271,8 +427,27 @@
                     <li class="{{ request()->routeIs('client.chat.*') ? 'active' : '' }}"><a href="{{ route('client.chat.index') }}" class="nav-link {{ request()->routeIs('client.chat.*') ? 'nav-link-pill' : '' }}">Chat Admin</a></li>
                   @endif
                   @guest('client')
-                    <li><a href="{{ route('client.login') }}" class="nav-link">Login</a></li>
-                    <li><a href="{{ route('client.register') }}" class="nav-link">Register</a></li>
+                    <li class="login-choice-menu">
+                      <a href="#" class="nav-link" aria-haspopup="true">
+                        Login
+                      </a>
+
+                      <div class="login-choice-dropdown">
+                        <a href="{{ route('client.login') }}">
+                          Login sebagai Customer
+                        </a>
+
+                        <a href="{{ route('admin.login') }}">
+                          Login sebagai Admin
+                        </a>
+                      </div>
+                    </li>
+
+                    <li>
+                      <a href="{{ route('client.register') }}" class="nav-link">
+                        Register
+                      </a>
+                    </li>
                   @else
                     @if($frontendUser?->role === 'customer')
                       <li class="client-account-menu">
@@ -361,19 +536,19 @@
                   </div>
                 </div>
                 <div class="row">
-                  <div class="form-group col-12 col-sm-6 col-md-3">
+                  <div class="form-group col-md-3">
                     <label for="cf-1">Where you from</label>
                     <input type="text" id="cf-1" placeholder="Your pickup address" class="form-control">
                   </div>
-                  <div class="form-group col-12 col-sm-6 col-md-3">
+                  <div class="form-group col-md-3">
                     <label for="cf-2">Where you go</label>
                     <input type="text" id="cf-2" placeholder="Your drop-off address" class="form-control">
                   </div>
-                  <div class="form-group col-12 col-sm-6 col-md-3">
+                  <div class="form-group col-md-3">
                     <label for="cf-3">Journey date</label>
                     <input type="text" id="cf-3" placeholder="Your pickup address" class="form-control datepicker px-3">
                   </div>
-                  <div class="form-group col-12 col-sm-6 col-md-3">
+                  <div class="form-group col-md-3">
                     <label for="cf-4">Return date</label>
                     <input type="text" id="cf-4" placeholder="Your pickup address" class="form-control datepicker px-3">
                   </div>
@@ -760,9 +935,6 @@
     <script src="{{asset('fe/assets/js/aos.js')}}"></script>
 
     <script src="{{asset('fe/assets/js/main.js')}}"></script>
-    @auth
-    <script src="{{asset('fe/assets/js/session-timeout.js')}}"></script>
-    @endauth
 
   </body>
 

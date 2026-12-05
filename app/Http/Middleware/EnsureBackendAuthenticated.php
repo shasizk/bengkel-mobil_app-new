@@ -16,16 +16,31 @@ class EnsureBackendAuthenticated
 
     public function handle(Request $request, Closure $next): Response
     {
+        $requestedGuard = $request->query('ctx');
         $guard = $this->backendAuth->resolveGuard($request);
 
         if (! $guard || ! auth($guard)->check()) {
             return redirect()->route('admin.login', array_filter([
-                'ctx' => $guard,
+                'ctx' => in_array($requestedGuard, BackendAuth::BACKEND_GUARDS, true) ? $requestedGuard : $guard,
             ]));
+        }
+
+        if (in_array($requestedGuard, BackendAuth::BACKEND_GUARDS, true)
+            && $requestedGuard !== $guard
+            && ! in_array($request->method(), ['GET', 'HEAD'], true)) {
+            return redirect()
+                ->route('admin.login', ['ctx' => $requestedGuard])
+                ->with('error', 'Sesi role tidak sesuai dengan halaman ini. Silakan masuk kembali.');
         }
 
         $request->attributes->set('backend_guard', $guard);
         $request->setUserResolver(fn () => auth($guard)->user());
+
+        if (in_array($request->method(), ['GET', 'HEAD'], true)
+            && is_string($requestedGuard)
+            && $requestedGuard !== $guard) {
+            return redirect()->to($request->fullUrlWithQuery(['ctx' => $guard]));
+        }
 
         return $next($request);
     }

@@ -62,6 +62,11 @@ class User extends Authenticatable
         return $this->hasMany(Vehicle::class, 'user_id');
     }
 
+    public function customerProfiles(): HasMany
+    {
+        return $this->hasMany(CustomerProfile::class, 'user_id');
+    }
+
     public function workshopRatings(): HasMany
     {
         return $this->hasMany(WorkshopRating::class, 'user_id');

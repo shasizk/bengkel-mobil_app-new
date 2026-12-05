@@ -1,6 +1,8 @@
 @php($payment = $transaction->payment)
 @php($serviceRows = $transaction->booking->services ?? collect())
 @php($sparepartRows = $transaction->details ?? collect())
+@php($vehicle = $transaction->booking?->vehicle)
+@php($customerName = $transaction->booking?->user?->name ?? $vehicle?->user?->name ?? $vehicle?->owner_name ?? 'Walk-in')
 
 <div class="invoice-paper" style="overflow-x: auto;">
     <table>
@@ -8,7 +10,7 @@
             <td style="width: 68%; border-right: none; border-bottom: none;">
                 <div style="font-weight: 700; font-size: 17px; letter-spacing: .04em;">RAXY GARAGE</div>
                 <div style="font-size: 11px; color: #4b5563;">Jl. KH Usman Dhomiri No. 59, Cimahi</div>
-                <div style="font-size: 11px; color: #4b5563;">Telp: {{ $transaction->booking->vehicle->user->phone ?? '-' }}</div>
+                <div style="font-size: 11px; color: #4b5563;">Telp: {{ $vehicle?->user?->phone ?? '-' }}</div>
             </td>
             <td style="width: 32%; text-align: right; border-left: none; border-bottom: none;">
                 <div style="display: inline-block; border: 1px solid #111827; font-weight: 700; font-size: 10px; padding: 2px 8px; margin-bottom: 8px;">INVOICE</div>
@@ -23,9 +25,9 @@
         <tr>
             <td style="width: 50%;">
                 <div class="line-title">Pelanggan</div>
-                <div><strong>{{ $transaction->booking->vehicle->user->name ?? '-' }}</strong></div>
-                <div>{{ $transaction->booking->vehicle->brand ?? '-' }} / {{ $transaction->booking->vehicle->license_plate ?? '-' }}</div>
-                <div>Tahun: {{ $transaction->booking->vehicle->year ?? '-' }}</div>
+                <div><strong>{{ $customerName }}</strong></div>
+                <div>{{ $vehicle->brand ?? '-' }} / {{ $vehicle->license_plate ?? '-' }}</div>
+                <div>Tahun: {{ $vehicle->year ?? '-' }}</div>
             </td>
             <td style="width: 50%;">
                 <div class="line-title">Info Pengerjaan</div>
@@ -121,7 +123,7 @@
         <tr>
             <td style="width: 50%; text-align: center;">
                 <div class="line-title">Customer</div>
-                <div style="margin-top: 22px; font-weight: 600;">({{ $transaction->booking->vehicle->user->name ?? '-' }})</div>
+                <div style="margin-top: 22px; font-weight: 600;">({{ $customerName }})</div>
             </td>
             <td style="width: 50%; text-align: center;">
                 <div class="line-title">Admin/Kasir</div>

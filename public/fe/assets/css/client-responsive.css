@@ -1,0 +1,314 @@
+:root {
+  --client-ink: #102033;
+  --client-muted: #64748b;
+  --client-accent: #0f766e;
+  --client-border: #e2e8f0;
+  --client-surface: #fff;
+  --client-shadow: 0 18px 48px rgba(15, 23, 42, .08);
+}
+
+.client-site {
+  color: var(--client-ink);
+  background: #f6f9fc;
+  font-family: "DM Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.client-site .container {
+  width: 100%;
+  max-width: 1240px;
+}
+
+.client-site h1,
+.client-site h2,
+.client-site h3,
+.client-site h4,
+.client-site h5 {
+  color: var(--client-ink);
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+.client-site a,
+.client-site .btn,
+.client-site .home-service-card,
+.client-site .client-profile-card {
+  transition: color .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.client-site .site-navbar {
+  z-index: 1000;
+}
+
+.client-site .site-navbar .container {
+  max-width: 1240px;
+}
+
+.client-site .site-mobile-toggle {
+  color: #fff;
+}
+
+.client-site .site-mobile-menu {
+  background: #0f172a;
+}
+
+.client-site .site-mobile-menu .site-nav-wrap a {
+  color: #e2e8f0;
+}
+
+.client-site .site-mobile-menu .site-nav-wrap a:hover,
+.client-site .site-mobile-menu .site-nav-wrap li.active > a {
+  color: #5eead4;
+}
+
+.client-site .site-mobile-menu .client-account-dropdown,
+.client-site .site-mobile-menu .login-choice-dropdown {
+  position: static;
+  display: block;
+  min-width: 0;
+  padding: 4px 0 8px 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.client-site .site-mobile-menu .client-account-dropdown a,
+.client-site .site-mobile-menu .client-account-dropdown button,
+.client-site .site-mobile-menu .login-choice-dropdown a {
+  color: #cbd5e1;
+}
+
+.client-site .site-mobile-menu .client-account-dropdown a:hover,
+.client-site .site-mobile-menu .client-account-dropdown button:hover,
+.client-site .site-mobile-menu .login-choice-dropdown a:hover {
+  color: #5eead4;
+  background: rgba(255, 255, 255, .06);
+}
+
+.client-site .ftco-cover-1 {
+  height: auto;
+  min-height: 580px;
+  padding: 172px 0 96px;
+  background-position: center;
+  background-size: cover;
+}
+
+.client-site .ftco-cover-1 .container > .row {
+  height: auto;
+  min-height: 0;
+}
+
+.client-site .ftco-cover-1 h1 {
+  max-width: 760px;
+  color: #fff;
+  font-size: clamp(2.2rem, 5vw, 4.25rem);
+  line-height: 1.08;
+  letter-spacing: -.045em;
+}
+
+.client-site .ftco-cover-1 p {
+  max-width: 720px;
+  color: rgba(255, 255, 255, .84);
+}
+
+.client-site .feature-car-rent-box-1,
+.client-site .trip-form,
+.client-site .rating-panel,
+.client-site .rating-form-card,
+.client-site .review-card,
+.client-site .about-info-card,
+.client-site .about-story-card {
+  border: 1px solid rgba(148, 163, 184, .2);
+  border-radius: 20px;
+  background-color: var(--client-surface);
+  box-shadow: var(--client-shadow);
+}
+
+.client-site .trip-form {
+  position: relative;
+  z-index: 2;
+  padding: clamp(20px, 4vw, 40px);
+}
+
+.client-site .form-control,
+.client-site select.form-control,
+.client-site textarea.form-control {
+  min-height: 46px;
+  border: 1px solid #d6e0ea;
+  border-radius: 12px;
+  color: var(--client-ink);
+  background-color: #fff;
+  box-shadow: none;
+}
+
+.client-site textarea.form-control {
+  min-height: 100px;
+}
+
+.client-site .form-control:focus {
+  border-color: #14b8a6;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, .14);
+}
+
+.client-site .btn-primary {
+  border-color: var(--client-accent);
+  border-radius: 12px;
+  background: var(--client-accent);
+  font-weight: 700;
+}
+
+.client-site .btn-primary:hover,
+.client-site .btn-primary:focus {
+  border-color: #115e59;
+  background: #115e59;
+  box-shadow: 0 8px 20px rgba(15, 118, 110, .2);
+}
+
+.client-site .btn-outline-primary {
+  border-radius: 12px;
+  color: var(--client-accent);
+}
+
+.client-site .site-section {
+  scroll-margin-top: 96px;
+}
+
+.client-site .home-section-tight {
+  padding: clamp(36px, 6vw, 72px) 0;
+}
+
+.client-site .home-service-card,
+.client-site .home-rating-card,
+.client-site .about-metric-card,
+.client-site .client-profile-card {
+  border: 1px solid var(--client-border);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .055);
+}
+
+.client-site .home-service-card:hover,
+.client-site .client-profile-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 38px rgba(15, 23, 42, .1);
+}
+
+.client-site .rating-page {
+  padding: clamp(30px, 5vw, 64px) 0;
+}
+
+.client-site .rating-hero {
+  border-radius: 24px;
+  box-shadow: 0 24px 58px rgba(15, 23, 42, .16);
+}
+
+.client-site .client-profile-shell {
+  padding-top: 112px !important;
+}
+
+.client-site .chat-page {
+  padding-top: 112px;
+}
+
+.client-site .chat-shell {
+  border-radius: 22px;
+  box-shadow: var(--client-shadow);
+}
+
+.client-site .chat-header {
+  background: #0f766e;
+}
+
+.client-site .chat-send {
+  border-radius: 12px;
+  background: #0f766e;
+}
+
+.client-site .chat-send:hover {
+  background: #115e59;
+}
+
+.client-site .table-responsive {
+  border-radius: 14px;
+}
+
+@media (max-width: 991.98px) {
+  .client-site .ftco-cover-1 {
+    height: auto;
+    min-height: auto;
+    padding: 142px 0 64px;
+  }
+
+  .client-site .site-navbar .container {
+    width: calc(100% - 24px);
+  }
+
+  .client-site .client-profile-shell {
+    padding-top: 96px !important;
+  }
+
+  .client-site .chat-page {
+    padding-top: 96px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .client-site .container {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .client-site .ftco-cover-1 {
+    padding: 118px 0 42px;
+    background-position: 58% center;
+  }
+
+  .client-site .ftco-cover-1 h1 {
+    font-size: clamp(2rem, 9vw, 2.8rem);
+  }
+
+  .client-site .ftco-cover-1 p {
+    font-size: 16px !important;
+  }
+
+  .client-site .ftco-cover-1 .btn,
+  .client-site .trip-form .btn,
+  .client-site .rating-form-card .btn {
+    width: 100%;
+  }
+
+  .client-site .trip-form {
+    margin-top: 12px;
+    padding: 20px 16px;
+  }
+
+  .client-site .rating-hero {
+    border-radius: 18px;
+  }
+
+  .client-site .rating-option label {
+    width: 44px;
+    height: 44px;
+  }
+
+  .client-site .client-profile-shell {
+    padding: 88px 0 32px !important;
+  }
+
+  .client-site .chat-page {
+    padding: 74px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .client-site *,
+  .client-site *::before,
+  .client-site *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}

@@ -35,6 +35,14 @@
                     <p class="text-muted mb-0">Catat pemasukan manual, pengeluaran, pembelian alat, operasional, dan kebutuhan bengkel lainnya.</p>
                 </div>
                 <div class="card-body px-4 pb-4">
+                    <form method="GET" action="{{ backend_route('admin.ledger.index') }}" class="mb-3">
+                        <div class="row g-2">
+                            <div class="col-auto"><label class="fw-bold">Dari</label><input type="date" name="start_date" class="form-control" value="{{ old('start_date', $start_date ?? '') }}"></div>
+                            <div class="col-auto"><label class="fw-bold">Sampai</label><input type="date" name="end_date" class="form-control" value="{{ old('end_date', $end_date ?? '') }}"></div>
+                            <div class="col-auto align-self-end"><button type="submit" class="btn btn-outline-primary" style="border-radius:999px;">Filter</button></div>
+                            <div class="col-auto align-self-end"><a href="{{ backend_route('admin.ledger.index') }}" class="btn btn-light">Reset</a></div>
+                        </div>
+                    </form>
                     <form method="POST" action="{{ backend_route('admin.ledger.store') }}">
                         @csrf
                         <div class="row">

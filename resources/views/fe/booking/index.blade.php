@@ -1,6 +1,12 @@
 @extends('fe.master')
 
 @section('content')
+  @php
+    $workshopStatus = $workshopStatus ?? workshop_status();
+    $isWorkshopOpen = $workshopStatus['is_open'] ?? true;
+    $bookingDays = collect($bookingAvailability['days'] ?? []);
+    $bookedDates = $bookingDays->where('is_full', true)->pluck('date')->values()->all();
+  @endphp
   <div class="ftco-blocks-cover-1">
     <div class="ftco-cover-1 overlay" style="background-image: url('{{ asset('fe/assets/images/hero_2.jpg') }}')">
       <div class="container">
@@ -35,6 +41,14 @@
               </div>
             </div>
 
+            <div class="alert alert-{{ $isWorkshopOpen ? 'success' : 'danger' }} d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+              <div>
+                <strong>Status Bengkel: {{ $workshopStatus['label'] ?? ($isWorkshopOpen ? 'Buka' : 'Tutup') }}</strong>
+                <div class="small">{{ $workshopStatus['message'] ?? '' }}</div>
+              </div>
+              <span class="badge badge-{{ $workshopStatus['badge_class'] ?? ($isWorkshopOpen ? 'success' : 'danger') }} px-3 py-2" style="font-size: 12px;">{{ strtoupper($workshopStatus['label'] ?? ($isWorkshopOpen ? 'Buka' : 'Tutup')) }}</span>
+            </div>
+
             @if(session('success'))
               <div class="alert alert-success">{{ session('success') }}</div>
             @endif
@@ -50,87 +64,124 @@
               </div>
             @endif
 
-            <div class="row">
-              <div class="col-12 mb-3">
-                <h4 class="text-primary">Data Customer</h4>
-              </div>
-              <div class="form-group col-md-4">
-                <label for="name">Nama</label>
-                <input type="text" id="name" name="name" value="{{ old('name', $clientUser->name ?? '') }}" class="form-control" placeholder="Nama customer" required>
-              </div>
-              <div class="form-group col-md-4">
-                <label for="email">Email</label>
-                <input type="email" id="email" name="email" value="{{ old('email', $clientUser->email ?? '') }}" class="form-control" placeholder="email@contoh.com" required>
-              </div>
-              <div class="form-group col-md-4">
-                <label for="phone">No. HP</label>
-                <input type="text" id="phone" name="phone" value="{{ old('phone', $clientUser->phone ?? '') }}" class="form-control" placeholder="08xxxxxxxxxx" required>
-              </div>
-              <div class="form-group col-md-12">
-                <label for="address">Alamat</label>
-                <textarea id="address" name="address" class="form-control" rows="3" placeholder="Alamat customer">{{ old('address', $clientUser->address ?? '') }}</textarea>
-              </div>
+            <div class="alert alert-info mb-3">
+              Jam operasional bengkel: <strong>{{ $workshopHours['open_time'] ?? '08:00' }}</strong> sampai <strong>{{ $workshopHours['close_time'] ?? '17:00' }}</strong>. Setiap booking butuh jeda pengerjaan minimal <strong>2 jam</strong>.
             </div>
 
-            <div class="row mt-3">
-              <div class="col-12 mb-3">
-                <h4 class="text-primary">Data Kendaraan</h4>
+            <div class="alert alert-secondary border mb-4" id="booking-availability-box">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                  <strong>Ketersediaan Jadwal</strong>
+                  <div class="small text-muted">Pilih tanggal dan jam untuk melihat status tersedia atau tidak.</div>
+                </div>
+                <span class="badge badge-light border" id="booking-availability-badge">Belum dipilih</span>
               </div>
-              @if($clientUser && $vehicles->isNotEmpty())
-              <div class="form-group col-md-12">
-                <label for="vehicle_id">Pilih Kendaraan Tersimpan</label>
-                <select id="vehicle_id" name="vehicle_id" class="form-control">
-                  <option value="">Gunakan input manual / kendaraan baru</option>
-                  @foreach($vehicles as $vehicle)
-                    <option
-                      value="{{ $vehicle->id }}"
-                      data-brand="{{ $vehicle->brand }}"
-                      data-model="{{ $vehicle->model }}"
-                      data-year="{{ $vehicle->year }}"
-                      data-license="{{ $vehicle->license_plate }}"
-                      data-color="{{ $vehicle->color }}"
-                      {{ old('vehicle_id') == $vehicle->id ? 'selected' : '' }}
-                    >
-                      {{ $vehicle->license_plate }} - {{ $vehicle->brand }} {{ $vehicle->model }} ({{ $vehicle->color }})
-                    </option>
-                  @endforeach
-                </select>
-                <small class="text-muted">Pilih kendaraan dari database kalau sudah pernah terdaftar.</small>
-              </div>
-              @endif
-              <div class="form-group col-md-3">
-                <label for="brand">Brand</label>
-                <input type="text" id="brand" name="brand" value="{{ old('brand') }}" class="form-control" placeholder="Toyota" required>
-              </div>
-              <div class="form-group col-md-3">
-                <label for="model">Model</label>
-                <input type="text" id="model" name="model" value="{{ old('model') }}" class="form-control" placeholder="Avanza" required>
-              </div>
-              <div class="form-group col-md-3">
-                <label for="year">Tahun</label>
-                <input type="number" id="year" name="year" value="{{ old('year') }}" min="1900" max="{{ now()->year }}" class="form-control" placeholder="2022" required>
-              </div>
-              <div class="form-group col-md-3">
-                <label for="color">Warna</label>
-                <input type="text" id="color" name="color" value="{{ old('color') }}" class="form-control" placeholder="Hitam" required>
-              </div>
-              <div class="form-group col-md-6">
-                <label for="license_plate">Plat Nomor</label>
-                <input type="text" id="license_plate" name="license_plate" value="{{ old('license_plate') }}" class="form-control text-uppercase" placeholder="B 1234 XYZ" required>
-              </div>
+              <div class="mt-2 small" id="booking-availability-message">Isi tanggal dan jam booking terlebih dahulu.</div>
             </div>
 
+        <div class="row">
+          <div class="col-12 mb-3"><h4 class="text-primary">Data Customer</h4></div>
+
+          <div class="form-group col-md-12">
+            <label for="customer_id">Pilih Data Customer</label>
+            <select id="customer_id" name="customer_id" class="form-control">
+              <option value="account"
+                data-name="{{ $clientUser->name }}" data-email="{{ $clientUser->email }}"
+                data-phone="{{ $clientUser->phone }}" data-address="{{ $clientUser->address }}"
+                {{ old('customer_id', 'account') === 'account' ? 'selected' : '' }}>
+                ({{ $clientUser->name }})
+              </option>
+              @foreach($customerProfiles as $cp)
+                <option value="{{ $cp->id }}"
+                  data-name="{{ $cp->name }}" data-email="{{ $cp->email }}"
+                  data-phone="{{ $cp->phone }}" data-address="{{ $cp->address }}"
+                  {{ (string) old('customer_id') === (string) $cp->id ? 'selected' : '' }}>
+                  {{ $cp->name }} — {{ $cp->phone }}
+                </option>
+              @endforeach
+              <option value="new" {{ old('customer_id') === 'new' ? 'selected' : '' }}>+ Tambah customer baru</option>
+            </select>
+          </div>
+
+          <div class="form-group col-md-4">
+            <label for="name">Nama</label>
+            <input type="text" id="name" name="name" value="{{ old('name', $clientUser->name ?? '') }}" class="form-control" required>
+          </div>
+          <div class="form-group col-md-4">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" value="{{ old('email', $clientUser->email ?? '') }}" class="form-control">
+          </div>
+          <div class="form-group col-md-4">
+            <label for="phone">No. HP</label>
+            <input type="text" id="phone" name="phone" value="{{ old('phone', $clientUser->phone ?? '') }}" class="form-control" required>
+          </div>
+          <div class="form-group col-md-12">
+            <label for="address">Alamat</label>
+            <textarea id="address" name="address" class="form-control" rows="3">{{ old('address', $clientUser->address ?? '') }}</textarea>
+          </div>
+        </div>
+
+        <div class="row mt-3">
+          <div class="col-12 mb-3"><h4 class="text-primary">Data Kendaraan</h4></div>
+
+          <div class="form-group col-md-12">
+            <label for="vehicle_id">Kendaraan</label>
+            <select id="vehicle_id" name="vehicle_id" class="form-control" required>
+              <option value="">-- Pilih Kendaraan --</option>
+              @foreach($vehicles as $v)
+                <option value="{{ $v->id }}"
+                  data-brand="{{ $v->brand }}" data-model="{{ $v->model }}" data-year="{{ $v->year }}"
+                  data-plate="{{ $v->license_plate }}" data-color="{{ $v->color }}"
+                  {{ (string) old('vehicle_id') === (string) $v->id ? 'selected' : '' }}>
+                  {{ trim($v->brand . ' ' . $v->model) ?: 'Kendaraan' }} — {{ $v->license_plate }}
+                </option>
+              @endforeach
+              <option value="new" {{ old('vehicle_id') === 'new' ? 'selected' : '' }}>+ Tambah kendaraan baru</option>
+            </select>
+          </div>
+
+          <div class="form-group col-md-4">
+            <label for="brand">Merek</label>
+            <input type="text" id="brand" name="brand" value="{{ old('brand') }}" class="form-control" placeholder="Toyota">
+          </div>
+          <div class="form-group col-md-4">
+            <label for="model">Model</label>
+            <input type="text" id="model" name="model" value="{{ old('model') }}" class="form-control" placeholder="Avanza">
+          </div>
+          <div class="form-group col-md-4">
+            <label for="year">Tahun</label>
+            <input type="number" id="year" name="year" value="{{ old('year') }}" class="form-control" placeholder="2022">
+          </div>
+          <div class="form-group col-md-6">
+            <label for="license_plate">Plat Nomor</label>
+            <input type="text" id="license_plate" name="license_plate" value="{{ old('license_plate') }}" class="form-control text-uppercase" placeholder="B 1234 XYZ">
+          </div>
+          <div class="form-group col-md-6">
+            <label for="color">Warna</label>
+            <input type="text" id="color" name="color" value="{{ old('color') }}" class="form-control" placeholder="Hitam">
+          </div>
+        </div>
             <div class="row mt-3">
               <div class="col-12 mb-3">
                 <h4 class="text-primary">Jadwal dan Keluhan</h4>
               </div>
               <div class="form-group col-md-4">
                 <label for="booking_date">Tanggal Booking</label>
-                <input type="date" id="booking_date" name="booking_date" value="{{ old('booking_date') }}" min="{{ now()->toDateString() }}" class="form-control" required>
+                <input type="date" id="booking_date" name="booking_date" value="{{ old('booking_date') }}" min="{{ now()->toDateString() }}" class="form-control" data-booking-date-input required>
+                <small class="text-muted d-block mt-1">Status ketersediaan akan tampil otomatis setelah tanggal dipilih.</small>
               </div>
               <div class="form-group col-md-4">
                 <label for="booking_time">Jam Booking</label>
-                <input type="time" id="booking_time" name="booking_time" value="{{ old('booking_time') }}" class="form-control" required>
+               <input type="time"
+                      id="booking_time"
+                      name="booking_time"
+                      value="{{ old('booking_time') }}"
+                      min="{{ $workshopHours['open_time'] ?? '08:00' }}"
+                      max="{{ $workshopHours['close_time'] ?? '17:00' }}"
+                      class="form-control"
+                      data-booking-time-input
+                      required>
+                <small class="text-muted d-block mt-1">Booking akan ditolak jika terlalu dekat dengan booking lain.</small>
               </div>
               <div class="form-group col-md-12">
                 <label for="complaint">Keluhan</label>
@@ -188,8 +239,13 @@
 
             <div class="row mt-2">
               <div class="col-lg-6">
-                <input type="submit" value="Kirim Booking" class="btn btn-primary px-4 py-3">
+                <input type="submit" value="{{ ($workshopStatus['is_open'] ?? true) ? 'Kirim Booking' : 'Booking Ditutup' }}" class="btn btn-primary px-4 py-3" {{ ($workshopStatus['is_open'] ?? true) ? '' : 'disabled' }}>
               </div>
+              @if(! ($workshopStatus['is_open'] ?? true))
+                <div class="col-lg-6 d-flex align-items-center">
+                  <small class="text-danger">Customer tidak dapat mengirim booking saat bengkel tutup. Silakan tunggu status berubah menjadi buka.</small>
+                </div>
+              @endif
             </div>
           </form>
         </div>
@@ -198,34 +254,242 @@
   </div>
 
   <script>
-    (() => {
-      const vehicleSelect = document.getElementById('vehicle_id');
-      if (!vehicleSelect) return;
+  (function () {
+    const $ = (id) => document.getElementById(id);
 
-      const map = {
-        brand: document.getElementById('brand'),
-        model: document.getElementById('model'),
-        year: document.getElementById('year'),
-        license: document.getElementById('license_plate'),
-        color: document.getElementById('color'),
-      };
-
-      function syncVehicle() {
-        const option = vehicleSelect.options[vehicleSelect.selectedIndex];
-        const useSavedVehicle = !!vehicleSelect.value;
-
-        Object.entries(map).forEach(([key, input]) => {
-          if (!input) return;
-          if (useSavedVehicle) {
-            input.value = option.getAttribute(`data-${key}`) || '';
+    // Pilih opsi lama: isi otomatis + kunci. Pilih "new": kosongkan + bisa diketik.
+    const bindChooser = (select, fields) => {
+      const apply = (fromUser) => {
+        const isNew = select.value === 'new';
+        const opt = select.options[select.selectedIndex];
+        Object.entries(fields).forEach(([key, input]) => {
+          input.readOnly = !isNew;
+          if (!isNew && select.value !== '') {
+            input.value = opt.dataset[key] || '';
+          } else if (fromUser) {
+            input.value = '';
           }
-          input.readOnly = useSavedVehicle;
-          input.style.background = useSavedVehicle ? '#f8fafc' : '';
         });
+      };
+      select.addEventListener('change', () => apply(true));
+      apply(false);
+    };
+
+    bindChooser($('customer_id'), {
+      name: $('name'), email: $('email'), phone: $('phone'), address: $('address'),
+    });
+
+    bindChooser($('vehicle_id'), {
+      brand: $('brand'), model: $('model'), year: $('year'),
+      plate: $('license_plate'), color: $('color'),
+    });
+  })();
+</script>
+
+  <script>
+    (function () {
+      const bookedDates = @json($bookedDates);
+      const bookingDays = @json($bookingDays->values());
+      const input = document.querySelector('[data-booking-date-input]');
+      const timeInput = document.querySelector('#booking_time');
+      const statusBadge = document.querySelector('#booking-availability-badge');
+      const statusMessage = document.querySelector('#booking-availability-message');
+
+      if (!input) {
+        return;
       }
 
-      vehicleSelect.addEventListener('change', syncVehicle);
-      syncVehicle();
+      const durationMinutes = {{ booking_duration_minutes() }};
+
+      const parseMinutes = (value) => {
+        if (!value) {
+          return null;
+        }
+
+        const [hours, minutes] = value.split(':').map(Number);
+        return (hours * 60) + minutes;
+      };
+
+     const isPastDate = (dateValue) => {
+  return dateValue < input.min;
+};
+
+const isPastDateTime = (dateValue, timeValue) => {
+  if (!dateValue || !timeValue) {
+    return false;
+  }
+
+  const today = '{{ now()->toDateString() }}';
+  if (dateValue !== today) {
+    return false;
+  }
+
+  const selectedMinutes = parseMinutes(timeValue);
+  const nowMinutes = (Number('{{ now()->format('H') }}') * 60)
+    + Number('{{ now()->format('i') }}');
+
+  return selectedMinutes <= nowMinutes;
+  };
+
+  const findAvailableTime = (day) => {
+    if (!day) return null;
+
+    const open = parseMinutes(day.open_time || '{{ $bookingAvailability['open_time'] ?? '08:00' }}');
+    const close = parseMinutes(day.close_time || '{{ $bookingAvailability['close_time'] ?? '17:00' }}');
+
+    for (let minutes = open; minutes + durationMinutes <= close; minutes += 30) {
+      if (isPastDateTime(input.value, `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`)) {
+        continue;
+      }
+
+      const isUsed = (day.booked_times || []).some((time) => {
+        const bookedMinutes = parseMinutes(time);
+        return bookedMinutes !== null &&
+          Math.abs(minutes - bookedMinutes) < durationMinutes;
+      });
+
+      if (!isUsed) {
+        const hours = String(Math.floor(minutes / 60)).padStart(2, '0');
+        const mins = String(minutes % 60).padStart(2, '0');
+        return `${hours}:${mins}`;
+      }
+    }
+
+    return null;
+  };
+
+const isBlocked = (dateValue, timeValue) => {
+  if (!dateValue || isPastDate(dateValue)) {
+    return true;
+  }
+
+  if (isPastDateTime(dateValue, timeValue)) {
+    return true;
+  }
+
+  const day = bookingDays.find((item) => item.date === dateValue);
+  if (!day || !day.is_available) {
+    return true;
+  }
+
+  const selectedMinutes = parseMinutes(timeValue);
+  if (selectedMinutes === null) {
+    return false;
+  }
+
+  return (day.booked_times || []).some((time) => {
+    const bookedMinutes = parseMinutes(time);
+    return bookedMinutes !== null &&
+      Math.abs(selectedMinutes - bookedMinutes) < durationMinutes;
+  });
+};
+
+const renderAvailability = () => {
+  const selectedDate = input.value;
+  const selectedTime = timeInput ? timeInput.value : '';
+
+  if (!selectedDate) {
+    statusBadge.textContent = 'Belum dipilih';
+    statusBadge.className = 'badge badge-light border';
+    statusMessage.textContent = 'Pilih tanggal booking terlebih dahulu.';
+    return;
+  }
+
+  if (isPastDate(selectedDate)) {
+    statusBadge.textContent = 'Tidak tersedia';
+    statusBadge.className = 'badge badge-danger';
+    statusMessage.textContent = 'Tanggal sudah lewat.';
+    return;
+  }
+
+  if (!selectedTime) {
+    statusBadge.textContent = 'Belum dipilih';
+    statusBadge.className = 'badge badge-light border';
+    statusMessage.textContent = 'Pilih jam booking terlebih dahulu.';
+    return;
+  }
+
+  if (isPastDateTime(selectedDate, selectedTime)) {
+    statusBadge.textContent = 'Jam terlewat';
+    statusBadge.className = 'badge badge-danger';
+    statusMessage.textContent = 'Jam tersebut sudah terlewat untuk hari ini.';
+    return;
+  }
+
+  if (isBlocked(selectedDate, selectedTime)) {
+    statusBadge.textContent = 'Tidak tersedia';
+    statusBadge.className = 'badge badge-warning';
+    statusMessage.textContent = 'Jam bentrok atau terlalu dekat dengan booking lain.';
+    return;
+  }
+
+  statusBadge.textContent = 'Tersedia';
+  statusBadge.className = 'badge badge-success';
+  statusMessage.textContent = 'Tanggal dan jam tersedia untuk booking.';
+};
+
+input.addEventListener('change', function () {
+  if (this.value && isPastDate(this.value)) {
+    this.value = '';
+    alert('Tanggal sudah lewat. Pilih tanggal hari ini atau tanggal berikutnya.');
+  }
+
+  renderAvailability();
+});
+
+if (timeInput) {
+  timeInput.addEventListener('change', function () {
+    const selectedDate = input.value;
+    const selectedTime = this.value;
+
+    if (!selectedDate || !selectedTime) {
+      renderAvailability();
+      return;
+    }
+
+    if (isPastDateTime(selectedDate, selectedTime)) {
+      alert('Jam sudah terlewat. Pilih jam setelah waktu sekarang.');
+      this.value = '';
+      renderAvailability();
+      return;
+    }
+
+    const day = bookingDays.find((item) => item.date === selectedDate);
+
+    if (day) {
+      const selectedMinutes = parseMinutes(selectedTime);
+      const bookedTime = (day.booked_times || []).find((time) => {
+        const bookedMinutes = parseMinutes(time);
+        return bookedMinutes !== null &&
+          Math.abs(selectedMinutes - bookedMinutes) < durationMinutes;
+      });
+
+      if (bookedTime) {
+        const availableTime = findAvailableTime(day);
+
+        if (availableTime) {
+          alert(`Sudah ada booking pada jam ${bookedTime}. Silakan pilih jam ${availableTime} yang masih kosong.`);
+        } else {
+          alert(`Sudah ada booking pada jam ${bookedTime}. Tidak ada jam kosong pada tanggal tersebut.`);
+        }
+      }
+    }
+
+    renderAvailability();
+  });
+
+  timeInput.addEventListener('input', renderAvailability);
+}
+
+document.querySelector('form.trip-form')?.addEventListener('submit', function (event) {
+  if (isPastDateTime(input.value, timeInput?.value)) {
+    event.preventDefault();
+    alert('Jam sudah terlewat. Pilih jam setelah waktu sekarang.');
+  }
+});
+
+renderAvailability();
     })();
   </script>
 @endsection
+

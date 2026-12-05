@@ -30,6 +30,46 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
     }
 
+    public function test_customer_sessions_require_a_new_login_on_the_next_day(): void
+    {
+        $user = User::factory()->create(['role' => 'customer']);
+        $this->travelTo(now()->startOfDay()->addHours(10));
+
+        $this->post('/client/login', [
+            'email' => $user->email,
+            'password' => 'password',
+            'remember' => true,
+        ])->assertRedirect('/');
+
+        $this->assertAuthenticatedAs($user, 'client');
+        $this->travelTo(now()->addDay());
+
+        $this->get('/client/booking')
+            ->assertRedirect(route('client.login', absolute: false));
+
+        $this->assertGuest('client');
+    }
+
+    public function test_backend_sessions_require_a_new_login_on_the_next_day(): void
+    {
+        $user = User::factory()->create(['role' => 'admin']);
+        $this->travelTo(now()->startOfDay()->addHours(10));
+
+        $this->post('/admin/login', [
+            'email' => $user->email,
+            'password' => 'password',
+            'remember' => true,
+        ])->assertRedirect(route('admin.dashboard.index', ['ctx' => 'admin'], absolute: false));
+
+        $this->assertAuthenticatedAs($user, 'admin');
+        $this->travelTo(now()->addDay());
+
+        $this->get('/admin/dashboard?ctx=admin')
+            ->assertRedirect(route('admin.login', ['ctx' => 'admin'], absolute: false));
+
+        $this->assertGuest('admin');
+    }
+
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
         $user = User::factory()->create();

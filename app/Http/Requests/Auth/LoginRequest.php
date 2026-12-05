@@ -47,7 +47,7 @@ class LoginRequest extends FormRequest
         $credentials = $this->only('email', 'password');
 
         try {
-            if (Auth::guard($guard)->attempt($credentials, $this->boolean('remember'))) {
+            if (Auth::guard($guard)->attempt($credentials)) {
                 RateLimiter::clear($this->throttleKey());
 
                 return;
@@ -63,7 +63,7 @@ class LoginRequest extends FormRequest
                 'password' => Hash::make($this->string('password')),
             ])->save();
 
-            Auth::guard($guard)->login($user, $this->boolean('remember'));
+            Auth::guard($guard)->login($user);
             RateLimiter::clear($this->throttleKey());
 
             return;

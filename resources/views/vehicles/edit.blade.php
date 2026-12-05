@@ -12,14 +12,7 @@
                         @csrf @method('PUT')
                         <div class="card-body">
                             <div class="row">
-                                <div class="col-md-12 mb-3">
-                                    <label>Owner</label>
-                                    <select name="user_id" class="form-control" required>
-                                        @foreach($users as $u)
-                                            <option value="{{ $u->id }}" {{ $vehicle->user_id == $u->id ? 'selected' : '' }}>{{ $u->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                <div class="col-md-12 mb-3"><label>Owner Name</label><input type="text" name="owner_name" class="form-control" value="{{ old('owner_name', $vehicle->owner_name ?? $vehicle->user->name ?? '') }}" required></div>
                                 <div class="col-md-6 mb-3"><label>Brand</label><input type="text" name="brand" class="form-control" value="{{ $vehicle->brand }}" required></div>
                                 <div class="col-md-6 mb-3"><label>Model</label><input type="text" name="model" class="form-control" value="{{ $vehicle->model }}" required></div>
                                 <div class="col-md-6 mb-3"><label>Year</label><input type="number" name="year" class="form-control" value="{{ $vehicle->year }}" required></div>

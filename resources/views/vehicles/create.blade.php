@@ -10,15 +10,7 @@
                         @csrf
                         <div class="card-body">
                             <div class="row">
-                                <div class="col-md-12 mb-3">
-                                    <label>Owner (User ID)</label>
-                                    <select name="user_id" class="form-control" required>
-                                        <option value="">-- Select Owner --</option>
-                                        @foreach($users as $u)
-                                            <option value="{{ $u->id }}">{{ $u->name }} (ID: {{ $u->id }})</option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                <div class="col-md-12 mb-3"><label>Owner Name</label><input type="text" name="owner_name" class="form-control" placeholder="Nama customer / pemilik mobil" required></div>
                                 <div class="col-md-6 mb-3"><label>Brand</label><input type="text" name="brand" class="form-control" placeholder="Honda" required></div>
                                 <div class="col-md-6 mb-3"><label>Model</label><input type="text" name="model" class="form-control" placeholder="PCX" required></div>
                                 <div class="col-md-6 mb-3"><label>Year</label><input type="number" name="year" class="form-control" placeholder="2023" required></div>

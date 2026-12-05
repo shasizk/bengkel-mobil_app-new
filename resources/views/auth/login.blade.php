@@ -133,6 +133,9 @@
                                 @if (session('status'))
                                     <div class="alert alert-success" style="border-radius: 18px;">{{ session('status') }}</div>
                                 @endif
+                                @if (session('error'))
+                                    <div class="alert alert-danger" style="border-radius: 18px;">{{ session('error') }}</div>
+                                @endif
 
                                 <form method="POST" action="{{ route('admin.login.store') }}">
                                     @csrf
@@ -156,12 +159,7 @@
                                         @error('password') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                                     </div>
 
-                                    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
-                                        <div class="form-check mb-2 mb-sm-0">
-                                            <input class="form-check-input" type="checkbox" name="remember" id="remember_me">
-                                            <label class="form-check-label" for="remember_me">Ingat saya</label>
-                                        </div>
-
+                                    <div class="text-right mb-4">
                                         @if (Route::has('password.request'))
                                             <a href="{{ route('password.request') }}" class="auth-link">Lupa password?</a>
                                         @endif
@@ -186,7 +184,7 @@
     </div>
 </section>
 
-<script src="{{ asset('fe/assets/js/jquery.min.js') }}"></script>
+<script src="{{ asset('fe/assets/js/jquery-3.3.1.min.js') }}"></script>
 <script src="{{ asset('fe/assets/js/bootstrap.min.js') }}"></script>
 </body>
 </html>

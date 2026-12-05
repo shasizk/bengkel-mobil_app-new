@@ -42,6 +42,12 @@
     </div>
 
     <div class="p-4 p-lg-5 shadow-sm" style="border-radius: 26px; background: rgba(255,255,255,.82); backdrop-filter: blur(12px);">
+      @if(session('success') || session('warning') || session('error'))
+        <div class="alert {{ session('success') ? 'alert-success' : (session('warning') ? 'alert-warning' : 'alert-danger') }} alert-dismissible fade show" role="alert">
+          {{ session('success') ?? session('warning') ?? session('error') }}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        </div>
+      @endif
       <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
         <h4 class="text-primary mb-0">Riwayat</h4>
         <a href="{{ route('client.booking.index') }}" class="btn btn-outline-primary" style="border-radius: 999px;">Booking Lagi</a>
@@ -56,7 +62,18 @@
                 <small class="text-muted">{{ $booking->vehicle->brand ?? '-' }} {{ $booking->vehicle->model ?? '' }} • {{ $booking->vehicle->license_plate ?? '-' }}</small>
               </div>
               <div class="mt-2 mt-md-0 text-md-right">
-                <span class="badge px-3 py-2 text-uppercase" style="background: #e2e8f0; color: #0f172a;">{{ str_replace('_', ' ', $booking->status) }}</span>
+                @php
+                  $statusStyle = [
+                    'pending' => 'background:#e2e8f0;color:#475569;',
+                    'confirmed' => 'background:#2563eb;color:#ffffff;',
+                    'in_progress' => 'background:#dc2626;color:#ffffff;',
+                    'completed' => 'background:#16a34a;color:#ffffff;',
+                    'cancelled' => 'background:#ef4444;color:#ffffff;',
+                  ][$booking->status] ?? 'background:#64748b;color:#ffffff;';
+                @endphp
+                <span class="badge px-3 py-2 text-uppercase" style="{{ $statusStyle }}">
+                  {{ str_replace('_', ' ', $booking->status) }}
+                </span>
                 <div class="small text-muted mt-2">{{ \Carbon\Carbon::parse($booking->booking_date)->format('d M Y') }} • {{ $booking->booking_time }}</div>
               </div>
             </div>
@@ -73,7 +90,13 @@
               </div>
               <div class="col-md-4 mb-2">
                 <small class="text-uppercase d-block text-muted mb-1">Status Bayar</small>
-                <strong class="text-capitalize">{{ $booking->transaction?->payment?->payment_status ?? 'belum dibuat' }}</strong>
+                @php
+                  $paymentStatus = $booking->transaction?->payment?->payment_status
+                    ?? ($booking->transaction ? 'unpaid' : 'not_invoiced');
+                @endphp
+                <strong class="text-uppercase {{ $paymentStatus === 'paid' ? 'text-success' : ($paymentStatus === 'not_invoiced' ? 'text-muted' : 'text-warning') }}">
+                  {{ $paymentStatus === 'paid' ? 'PAID' : ($paymentStatus === 'partial' ? 'PARTIAL' : ($paymentStatus === 'not_invoiced' ? 'BELUM DITAGIHKAN' : 'UNPAID')) }}
+                </strong>
               </div>
               <div class="col-md-4 mb-2">
                 <small class="text-uppercase d-block text-muted mb-1">Total</small>
@@ -85,9 +108,22 @@
               </div>
               <div class="col-12 mt-3">
                 @if($booking->transaction?->payment?->payment_url && ($booking->transaction?->payment?->payment_status !== 'paid'))
-                  <a href="{{ $booking->transaction->payment->payment_url }}" target="_blank" class="btn btn-sm btn-outline-primary" style="border-radius: 999px;">Buka Pembayaran</a>
+                  <a href="{{ $booking->transaction->payment->payment_url }}" target="_blank" class="btn btn-sm btn-primary" style="border-radius: 999px;">
+                    Bayar Sekarang (QRIS / Debit)
+                  </a>
+                @elseif(!empty($booking->transaction?->payment?->qr_string) && ($booking->transaction?->payment?->payment_status !== 'paid'))
+                  <details>
+                    <summary class="btn btn-sm btn-primary" style="border-radius: 999px; cursor: pointer;">Bayar Sekarang — Tampilkan QRIS</summary>
+                    <img src="{{ $booking->transaction->payment->qr_string }}"
+                         alt="QR Pembayaran"
+                         class="d-block border rounded p-2 bg-white mt-3"
+                         style="width:220px;max-width:100%;height:auto;">
+                    <span class="d-block small text-muted mt-2">Pindai QRIS ini untuk membayar tagihan booking.</span>
+                  </details>
                 @elseif($booking->transaction?->payment?->payment_status === 'paid')
                   <span class="badge bg-success px-3 py-2">Pembayaran selesai - invoice sudah lunas</span>
+                @elseif($booking->payment_preference === 'qris' && ! $booking->transaction)
+                  <span class="small text-muted">QRIS akan tersedia setelah servis selesai dan kasir membuat tagihan final.</span>
                 @endif
               </div>
             </div>
@@ -110,15 +146,65 @@
 
       $method = strtolower((string) ($payment->payment_method ?? ''));
       return in_array($method, ['qris', 'transfer', 'bank_transfer', 'credit_card', 'gopay', 'shopeepay'], true)
-          && ($payment->payment_status ?? 'unpaid') !== 'paid';
+          && ($payment->payment_status ?? 'unpaid') !== 'paid'
+          && ($payment->gateway_status ?? null) === 'pending';
   });
 @endphp
 
 @if($hasPendingGatewayPayment)
+  @php
+    $pendingPaymentCodes = $bookings
+      ->filter(function ($booking) {
+          $payment = $booking->transaction?->payment;
+          $method = strtolower((string) ($payment?->payment_method ?? ''));
+
+          return $payment
+              && ($payment->payment_status ?? 'unpaid') !== 'paid'
+              && in_array($method, ['qris', 'transfer', 'bank_transfer', 'credit_card', 'gopay', 'shopeepay'], true)
+              && ($payment->gateway_status ?? null) === 'pending';
+      })
+      ->map(fn ($booking) => $booking->transaction?->payment?->payment_code)
+      ->filter()
+      ->unique()
+      ->values()
+      ->all();
+  @endphp
   <script>
+    const pendingPaymentCodes = @json($pendingPaymentCodes);
+
+    async function syncPendingPayments() {
+      let paidNow = false;
+
+      for (const orderId of pendingPaymentCodes) {
+        try {
+          const response = await fetch(@json(route('midtrans.sync-status')), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-TOKEN': @json(csrf_token()),
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify({ order_id: orderId })
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            paidNow = paidNow || data.payment_status === 'paid';
+          }
+        } catch (error) {
+          console.error('Gagal menyinkronkan status pembayaran.', error);
+        }
+      }
+
+      if (paidNow) {
+        window.location.reload();
+      }
+    }
+
+    syncPendingPayments();
     setInterval(function () {
       if (!document.hidden) {
-        window.location.reload();
+        syncPendingPayments();
       }
     }, 20000);
   </script>

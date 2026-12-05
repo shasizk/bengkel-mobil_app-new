@@ -2,131 +2,262 @@
 
 @section('content')
 <style>
-    /* LINE-like chat theme */
-    .chat-wrapper {
-        background-color: #e8f5e9;
-        background-image: linear-gradient(180deg, #eef8ef 0%, #e4f4e6 100%);
-        padding: 20px;
+    .chat-page {
+        min-height: calc(100vh - 80px);
+        padding: 112px 16px 32px;
+        background: #f3f6f9;
+    }
+
+    .chat-shell {
+        max-width: 820px;
+        height: min(720px, calc(100vh - 150px));
+        min-height: 520px;
+        margin: 0 auto;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        border-radius: 18px;
+        background: #ffffff;
+        box-shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+    }
+
+    .chat-header {
+        height: 76px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 18px;
+        color: #ffffff;
+        background: #1e293b;
+    }
+
+    .chat-avatar,
+    .chat-avatar-fallback {
+        width: 46px;
+        height: 46px;
+        flex: 0 0 46px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    .chat-avatar-fallback {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #334155;
+        color: #ffffff;
+        font-size: 18px;
+        font-weight: 800;
+    }
+
+    .chat-header-name {
+        margin: 0 0 2px;
+        color: #ffffff;
+        font-size: 16px;
+        font-weight: 800;
+    }
+
+    .chat-header-status {
+        color: #bfe6ce;
+        font-size: 12px;
+    }
+
+    .chat-messages {
+        height: calc(100% - 76px - 82px);
         overflow-y: auto;
-        font-family: 'DM Sans', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        padding: 22px 18px 12px;
+        background: #eef3f7;
         scroll-behavior: smooth;
     }
 
-    .chat-message {
+    .chat-message-row {
         display: flex;
-        margin-bottom: 20px;
-        flex-direction: column;
+        width: 100%;
+        margin-bottom: 12px;
     }
 
-    /* Pesan dari lawan bicara (Kiri) */
-    .chat-message.receiver {
-        align-items: flex-start;
-    }
-    .chat-message.receiver .chat-bubble {
-        background-color: #ffffff;
-        color: #0f172a;
-        border-radius: 12px 12px 12px 2px;
-        border: 1px solid #dbe4ee;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    .chat-message-row.sender {
+        justify-content: flex-end;
     }
 
-    /* Pesan dari diri sendiri (Kanan) */
-    .chat-message.sender {
-        align-items: flex-end;
+    .chat-message-row.receiver {
+        justify-content: flex-start;
     }
-    .chat-message.sender .chat-bubble {
-        background-color: #06c755;
-        color: #032b14;
-        border-radius: 12px 12px 2px 12px;
-        border: 1px solid #15a34a;
-        box-shadow: 0 2px 8px rgba(6,199,85,0.22);
+
+    .chat-message-content {
+        max-width: min(74%, 520px);
     }
 
     .chat-bubble {
-        max-width: 75%;
-        padding: 12px 16px;
-        font-size: 14.5px;
-        line-height: 1.5;
-        word-wrap: break-word;
+        padding: 10px 13px;
+        border-radius: 16px;
+        font-size: 14px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+
+    .sender .chat-bubble {
+        border-bottom-right-radius: 4px;
+        background: #22c55e;
+        color: #052e16;
+    }
+
+    .receiver .chat-bubble {
+        border-bottom-left-radius: 4px;
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #dfe6ee;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
 
     .chat-time {
-        font-size: 11px;
+        margin-top: 4px;
         color: #94a3b8;
-        margin-top: 6px;
-        margin-left: 2px;
-        margin-right: 2px;
+        font-size: 10px;
     }
 
-    .sender-name {
-        font-size: 12px;
-        font-weight: 600;
-        color: #475569;
-        margin-bottom: 6px;
-        margin-left: 2px;
+    .sender .chat-time {
+        text-align: right;
+    }
+
+    .chat-compose {
+        height: 82px;
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        padding: 12px 14px;
+        border-top: 1px solid #e2e8f0;
+        background: #ffffff;
+    }
+
+    .chat-compose textarea {
+        height: 58px;
+        min-height: 58px;
+        max-height: 58px;
+        resize: none;
+        border-radius: 12px;
+    }
+
+    .chat-send {
+        height: 58px;
+        min-width: 86px;
+        border: 0;
+        border-radius: 12px;
+        background: #2563eb;
+        color: #ffffff;
+        font-weight: 800;
+    }
+
+    .chat-empty {
+        max-width: 420px;
+        margin: 90px auto 0;
+        padding: 18px;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        background: #ffffff;
+        color: #64748b;
+        text-align: center;
+    }
+
+    @media (max-width: 767.98px) {
+        .chat-page {
+            min-height: 100dvh;
+            padding: 74px 0 0;
+            background: #eef3f7;
+        }
+        .chat-shell {
+            width: 100%;
+            height: calc(100dvh - 74px);
+            min-height: 0;
+            border: 0;
+            border-radius: 0;
+        }
+        .chat-header {
+            height: 68px;
+            padding: 10px 12px;
+        }
+        .chat-messages {
+            height: calc(100% - 68px - 74px);
+            padding: 14px 10px 8px;
+        }
+        .chat-message-content {
+            max-width: 84%;
+        }
+        .chat-compose {
+            height: 74px;
+            padding: 8px;
+        }
+        .chat-compose textarea {
+            height: 58px;
+        }
+        .chat-send {
+            height: 58px;
+            min-width: 64px;
+            padding: 0 12px;
+        }
     }
 </style>
-<section class="site-section" style="padding-top: 140px; background-color: #f1f5f9; min-height: 100vh;">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-xl-10">
-                @if(!empty($chatTableMissing))
-                    <div class="alert alert-warning mb-4">Tabel chat belum tersedia. Jalankan migrasi terbaru agar chat client-admin bisa dipakai.</div>
-                @endif
-                <div class="card border-0 shadow-lg overflow-hidden">
-                    <div class="card-header border-0 text-white p-3" style="background-color: #1e293b;">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="position-relative">
-                                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 48px; height: 48px; background-color: #334155; font-size: 1.2rem;">
-                                    A
-                                </div>
-                                <span class="position-absolute bottom-0 end-0 p-1 bg-success border border-2 rounded-circle" style="border-color: #1e293b !important;" title="Online"></span>
-                            </div>
-                            <div>
-                                    <h5 class="mb-1 fw-bold text-white">Admin Raxy Garage</h5>
-                                <small class="d-flex align-items-center gap-2" style="color: #cbd5e1;">
-                                    <span class="text-success" style="font-size: 10px;">●</span> Online
-                                </small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="chat-wrapper" id="chatWrapper" style="min-height:420px; max-height:420px;">
-                            @forelse(($conversation?->messages ?? collect()) as $message)
-                                <div class="chat-message {{ $message->sender_role === 'customer' ? 'sender' : 'receiver' }}">
-                                    @if($message->sender_role !== 'customer')
-                                        <div class="sender-name">{{ $message->sender->name ?? 'Admin' }}</div>
-                                    @endif
-                                    <div class="chat-bubble">
-                                        {{ $message->message }}
-                                    </div>
-                                    <div class="chat-time">{{ $message->created_at->format('d M Y H:i') }}</div>
-                                </div>
-                            @empty
-                                <div class="alert alert-light border mb-0 text-center text-muted">Belum ada pesan. Mulai chat dengan admin bengkel sekarang.</div>
-                            @endforelse
-                        </div>
-                        <form method="POST" action="{{ route('client.chat.store') }}" class="p-4 border-top">
-                            @csrf
-                            <input type="hidden" name="conversation_id" value="{{ $conversation?->id }}">
-                            <div class="d-flex gap-2">
-                                <textarea name="message" class="form-control" rows="3" placeholder="Tulis pesan untuk admin..." required></textarea>
-                                <button type="submit" class="btn btn-primary px-4" {{ !empty($chatTableMissing) ? 'disabled' : '' }}>Kirim</button>
-                            </div>
-                        </form>
+
+<section class="chat-page">
+    <div class="chat-shell">
+        @if(!empty($chatTableMissing))
+            <div class="alert alert-warning m-3">Tabel chat belum tersedia.</div>
+        @endif
+
+        <header class="chat-header">
+            @if($conversation?->admin?->profile_photo_url)
+                <img src="{{ $conversation->admin->profile_photo_url }}"
+                     alt="{{ $conversation->admin->name }}"
+                     class="chat-avatar">
+            @else
+                <span class="chat-avatar-fallback">
+                    {{ strtoupper(substr($conversation?->admin?->name ?? 'A', 0, 1)) }}
+                </span>
+            @endif
+            <div>
+                <p class="chat-header-name">{{ $conversation?->admin?->name ?? 'Admin Raxy Garage' }}</p>
+                <span class="chat-header-status">Admin bengkel</span>
+            </div>
+        </header>
+
+        <main class="chat-messages" id="chatMessages">
+            @forelse(($conversation?->messages ?? collect()) as $message)
+                <div class="chat-message-row {{ $message->sender_role === 'customer' ? 'sender' : 'receiver' }}">
+                    <div class="chat-message-content">
+                        <div class="chat-bubble">{{ $message->message }}</div>
+                        <div class="chat-time">{{ $message->created_at->format('d M Y H:i') }}</div>
                     </div>
                 </div>
-            </div>
-        </div>
+            @empty
+                <div class="chat-empty">
+                    Belum ada pesan. Mulai percakapan dengan admin bengkel.
+                </div>
+            @endforelse
+        </main>
+
+        <form method="POST"
+              action="{{ route('client.chat.store') }}"
+              class="chat-compose">
+            @csrf
+            <textarea name="message"
+                      class="form-control"
+                      placeholder="Tulis pesan..."
+                      required></textarea>
+            <button type="submit"
+                    class="chat-send"
+                    {{ !empty($chatTableMissing) ? 'disabled' : '' }}>
+                Kirim
+            </button>
+        </form>
     </div>
 </section>
 
 <script>
-    document.addEventListener("DOMContentLoaded", function() {
-        var chatWrapper = document.getElementById("chatWrapper");
-        if (chatWrapper) {
-            chatWrapper.scrollTop = chatWrapper.scrollHeight;
-        }
-    });
+document.addEventListener('DOMContentLoaded', function () {
+    const messages = document.getElementById('chatMessages');
+    if (messages) {
+        messages.scrollTop = messages.scrollHeight;
+    }
+});
 </script>
 @endsection

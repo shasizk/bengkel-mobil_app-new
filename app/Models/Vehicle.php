@@ -12,6 +12,7 @@ class Vehicle extends Model
 
     protected $fillable = [
         'user_id', 
+        'owner_name',
         'brand', 
         'model', 
         'year', 

@@ -16,7 +16,7 @@ class LedgerController extends Controller
         view()->share('title', 'Ledger');
     }
 
-    public function index()
+    public function index(Request $request)
     {
         if (! Schema::hasTable('ledger_entries')) {
             return view('ledger.index', [
@@ -37,10 +37,32 @@ class LedgerController extends Controller
             ]);
         }
 
-        $entries = LedgerEntry::with('creator')->latest('entry_date')->latest('id')->get();
-        $paidIncome = (float) Payment::where('payment_status', 'paid')->sum('amount_paid');
-        $manualIncome = (float) LedgerEntry::where('type', 'income')->sum('amount');
-        $expenses = (float) LedgerEntry::where('type', 'expense')->sum('amount');
+        $start = $request->query('start_date');
+        $end = $request->query('end_date');
+
+        $entriesQuery = LedgerEntry::with('creator')->latest('entry_date')->latest('id');
+        if ($start || $end) {
+            $from = $start ?: '1970-01-01';
+            $to = $end ?: now()->toDateString();
+            $entriesQuery->whereBetween('entry_date', [$from, $to]);
+        }
+        $entries = $entriesQuery->get();
+
+        $paidIncomeQuery = Payment::where('payment_status', 'paid');
+        $manualIncomeQuery = LedgerEntry::where('type', 'income');
+        $expensesQuery = LedgerEntry::where('type', 'expense');
+
+        if ($start || $end) {
+            $from = $start ?: '1970-01-01';
+            $to = $end ?: now()->toDateString();
+            $paidIncomeQuery->whereDate('paid_at', '>=', $from)->whereDate('paid_at', '<=', $to);
+            $manualIncomeQuery->whereBetween('entry_date', [$from, $to]);
+            $expensesQuery->whereBetween('entry_date', [$from, $to]);
+        }
+
+        $paidIncome = (float) $paidIncomeQuery->sum('amount_paid');
+        $manualIncome = (float) $manualIncomeQuery->sum('amount');
+        $expenses = (float) $expensesQuery->sum('amount');
 
         $incomeByMethod = Payment::select('payment_method', DB::raw('SUM(amount_paid) as total'))
             ->where('payment_status', 'paid')
@@ -64,8 +86,15 @@ class LedgerController extends Controller
                     ->orWhere('description', 'like', '%tools%');
             })
             ->latest('entry_date')
-            ->latest('id')
-            ->get();
+            ->latest('id');
+
+        if ($start || $end) {
+            $from = $start ?: '1970-01-01';
+            $to = $end ?: now()->toDateString();
+            $equipmentExpenses->whereBetween('entry_date', [$from, $to]);
+        }
+
+        $equipmentExpenses = $equipmentExpenses->get();
 
         $monthlyLedger = LedgerEntry::selectRaw("DATE_FORMAT(entry_date, '%Y-%m') as period")
             ->selectRaw("SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END) as income_total")
@@ -99,7 +128,11 @@ class LedgerController extends Controller
             'equipmentExpenses',
             'monthlyLedger',
             'paidTransactions'
-        ));
+        ))->with([
+            'start_date' => $start,
+            'end_date' => $end,
+        ]);
+        
     }
 
     public function store(Request $request)

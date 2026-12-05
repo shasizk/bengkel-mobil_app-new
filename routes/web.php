@@ -16,6 +16,8 @@ use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\WorkshopStatusController;
+use App\Http\Controllers\PaymentController;
 
 /*
 |--------------------------------------------------------------------------
@@ -46,17 +48,12 @@ Route::get('/dashboard', function () {
     return redirect()->route('home');
 })->name('dashboard');
 
-Route::post('/session/refresh', function () {
-    // This route refreshes the session by touching the user
-    // Just returning OK is enough to refresh the session
-    return response()->json(['success' => true]);
-})->middleware('auth:web,client,admin,owner,kasir,mekanik')->name('session.refresh');
-
 Route::post('/client/booking', [BookingController::class, 'store'])
     ->name('client.booking.store');
 
 Route::post('/midtrans-callback', [TransactionController::class, 'callback'])->name('midtrans.callback');
 Route::post('/midtrans-client-update', [TransactionController::class, 'clientUpdateStatus'])->name('midtrans.client-update');
+Route::post('/midtrans-sync-status', [TransactionController::class, 'syncClientPaymentStatus'])->name('midtrans.sync-status');
 Route::get('/midtrans-finish', [TransactionController::class, 'paymentFinish'])->name('client.payment.finish');
 
 Route::prefix('admin')->name('admin.')->middleware('backend.auth')->group(function () {
@@ -71,9 +68,35 @@ Route::prefix('admin')->name('admin.')->middleware('backend.auth')->group(functi
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::put('/password', [PasswordController::class, 'update'])->name('password.update');
 
+    Route::prefix('payment')->name('payment.')
+    ->middleware('role:admin,kasir,owner')
+    ->group(function () {
+        Route::get('/', [PaymentController::class, 'index'])->name('index');
+        Route::get('/{transaction}', [PaymentController::class, 'create'])->name('create');
+        Route::post('/', [PaymentController::class, 'store'])->name('store');
+
+        Route::post('/{payment}/sync', [PaymentController::class, 'sync'])
+            ->name('sync');
+        Route::post('/{payment}/mark-paid', [PaymentController::class, 'markPaid'])
+            ->name('mark-paid');
+    });
+
+    Route::prefix('workshop')->name('workshop.')
+    ->middleware('role:admin,owner')
+    ->group(function () {
+        Route::get('/', [WorkshopStatusController::class, 'index'])
+            ->name('index');
+
+        Route::patch('/', [WorkshopStatusController::class, 'update'])
+            ->name('update');
+    });
+
     Route::prefix('booking')->name('booking.')->middleware('role:admin,mekanik,kasir,owner')->group(function () {
         Route::get('/', [BookingController::class, 'index'])->name('index');
         Route::get('/{id}', [BookingController::class, 'show'])->name('show');
+        Route::post('/{booking}/invoice', [TransactionController::class, 'createForBooking'])
+            ->middleware('role:admin,kasir,owner')
+            ->name('invoice');
         Route::patch('/update-status/{id}/{status}', [BookingController::class, 'updateStatus'])
             ->middleware('role:admin,mekanik')
             ->name('updateStatus');

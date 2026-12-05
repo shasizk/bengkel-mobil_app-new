@@ -50,6 +50,10 @@
       }
       body {
         background: var(--panel-shell);
+        overflow-x: hidden;
+      }
+      img, video, canvas, svg {
+        max-width: 100%;
       }
       .main-panel {
         background:
@@ -248,6 +252,104 @@
           padding-left: 12px;
           padding-right: 12px;
         }
+        .wrapper,
+        .main-panel,
+        .main-panel .content,
+        .main-panel main,
+        .container,
+        .container-fluid,
+        .card,
+        .table-responsive {
+          max-width: 100%;
+        }
+        .container,
+        .container-fluid {
+          width: 100%;
+          padding-left: 8px;
+          padding-right: 8px;
+        }
+        .row {
+          margin-left: -6px;
+          margin-right: -6px;
+        }
+        .row > [class^="col-"],
+        .row > [class*=" col-"] {
+          padding-left: 6px;
+          padding-right: 6px;
+        }
+        .main-panel {
+          width: 100%;
+        }
+        .main-header .navbar-header {
+          width: 100%;
+        }
+        .main-header .navbar-header .container-fluid {
+          padding-left: 8px;
+          padding-right: 8px;
+        }
+        .topbar-nav {
+          margin-left: auto;
+          flex-wrap: nowrap;
+        }
+        .navbar-nav .nav-user {
+          max-width: 138px;
+        }
+        .navbar-nav .nav-user .profile-username {
+          max-width: 72px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .table-responsive {
+          -webkit-overflow-scrolling: touch;
+        }
+        .table {
+          min-width: 720px;
+        }
+        .card-header {
+          height: auto !important;
+        }
+        .card-header h3,
+        .card-header h4 {
+          font-size: 18px;
+        }
+        .card-header select,
+        .card-header .form-select,
+        .card-header .btn {
+          width: 100%;
+          min-width: 0 !important;
+        }
+        .card-footer,
+        .d-flex.justify-content-between,
+        .d-flex.justify-content-end {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .card-footer .btn,
+        .card-footer a {
+          width: 100%;
+          margin: 0 !important;
+        }
+        .gap-2,
+        .gap-3 {
+          gap: 6px !important;
+        }
+        .form-row,
+        .row {
+          min-width: 0;
+        }
+        .form-group,
+        .form-row > [class*="col-"] {
+          min-width: 0;
+        }
+        .btn,
+        .form-control,
+        .form-select,
+        input,
+        select,
+        textarea {
+          max-width: 100%;
+        }
         .main-header .navbar-header {
           border-radius: 0;
         }
@@ -278,6 +380,7 @@
     @php($authUser = $backendAuthUser)
     @php($authRole = $authUser->role ?? null)
     @php($authPhoto = $authUser?->profile_photo_url)
+    @php($title = $title ?? '')
     <div class="wrapper">
       <!-- Sidebar -->
       <div class="sidebar" data-background-color="dark">
@@ -310,12 +413,14 @@
         <div class="sidebar-wrapper scrollbar scrollbar-inner">
           <div class="sidebar-content">
             <ul class="nav nav-secondary">
+              @if(in_array($authRole, ['admin', 'owner'], true))
               <li class="nav-item {{ request()->routeIs('admin.dashboard.*') ? 'active' : '' }}">
                 <a href="{{ backend_route('admin.dashboard.index') }}">
                   <i class="fas fa-home"></i>
                   <p>Dashboard</p>
                 </a>
               </li>
+              @endif
               <li class="nav-section">
                 <span class="sidebar-mini-icon">
                   <i class="fa fa-ellipsis-h"></i>
@@ -337,28 +442,47 @@
                   <p>Services</p>
                 </a>
               </li>
+              @endif
+              @if(in_array($authRole, ['admin', 'owner'], true))
               <li class="nav-item {{ request()->routeIs('admin.vehicles.*') ? 'active' : '' }}">
                 <a href="{{ backend_route('admin.vehicles.index') }}">
                   <i class="fas fa-car"></i>
                   <p>Vehicles</p>
                 </a>
               </li>
-              <li class="nav-item {{ request()->routeIs('admin.spareparts.*') ? 'active' : '' }}">
-                <a href="{{ backend_route('admin.spareparts.index') }}">
-                  <i class="fas fa-cogs"></i>
-                  <p>Spareparts</p>
-                </a>
-              </li>
+              @endif
+              @if($authRole === 'owner')
               <li class="nav-item {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
-                <a href="{{ backend_route('admin.users.index', $authRole === 'owner' ? ['role' => 'mekanik'] : []) }}">
+                <a href="{{ backend_route('admin.users.index') }}">
                   <i class="fas fa-users"></i>
-                  <p>{{ $authRole === 'owner' ? 'Mekanik' : 'Users' }}</p>
+                  <p>Users</p>
                 </a>
               </li>
+              @endif
+
+              @if(in_array($authRole, ['admin', 'owner'], true))
               <li class="nav-item {{ request()->routeIs('admin.ledger.*') ? 'active' : '' }}">
                 <a href="{{ backend_route('admin.ledger.index') }}">
                   <i class="fas fa-book-open"></i>
                   <p>Bookeeping</p>
+                </a>
+              </li>
+              @if($authRole === 'owner')
+              <li class="nav-item {{ request()->routeIs('admin.workshop.*') ? 'active' : '' }}">
+                <a href="{{ backend_route('admin.workshop.index') }}">
+                  <i class="fas fa-store"></i>
+                  <p>Workshop Status</p>
+                </a>
+              </li>
+              @endif
+              @endif
+
+              {{-- Spareparts only available to admin and owner --}}
+              @if(in_array($authRole, ['admin', 'owner'], true))
+              <li class="nav-item {{ request()->routeIs('admin.spareparts.*') ? 'active' : '' }}">
+                <a href="{{ backend_route('admin.spareparts.index') }}">
+                  <i class="fas fa-cogs"></i>
+                  <p>Spareparts</p>
                 </a>
               </li>
               @endif
@@ -370,11 +494,19 @@
                 </a>
               </li>
               @endif
-              @if(in_array($authRole, ['admin', 'kasir', 'owner'], true))
+              @if(in_array($authRole, ['admin', 'owner'], true))
               <li class="nav-item {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">
                 <a href="{{ backend_route('admin.transactions.index') }}">
                   <i class="fas fa-receipt"></i>
-                  <p>{{ $authRole === 'kasir' ? 'Payment' : 'Transactions' }}</p>
+                  <p>Transactions</p>
+                </a>
+              </li>
+              @endif
+             @if($authRole === 'kasir')
+              <li class="nav-item {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">
+                <a href="{{ backend_route('admin.transactions.index') }}">
+                  <i class="fas fa-credit-card"></i>
+                  <p>Payment</p>
                 </a>
               </li>
               @endif
@@ -754,6 +886,8 @@
             @yield('Dashboard')
         @elseif ($title == 'Booking')
             @yield('Booking')
+        @elseif ($title == 'Workshop')
+          @yield('Workshop')
         @elseif ($title == 'Service')
             @yield('Service')
         @elseif ($title == 'Vehicle')
@@ -762,6 +896,8 @@
             @yield('Sparepart')
         @elseif ($title == 'Transaction')
             @yield('Transaction')
+        @elseif ($title == 'Payment')
+            @yield('Payment')
         @elseif ($title == 'User')
             @yield('User')
         @elseif ($title == 'Ledger')

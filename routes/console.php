@@ -11,3 +11,9 @@ Artisan::command('inspire', function () {
 Schedule::command('bengkel:send-service-reminders')
     ->dailyAt('07:00')
     ->withoutOverlapping();
+
+// Send booking reminders every hour for bookings in next 24 hours
+Schedule::command('app:send-booking-reminders --hours=24')
+    ->hourly()
+    ->withoutOverlapping();
+

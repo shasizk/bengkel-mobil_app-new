@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Vehicle;
-use App\Models\User;
 use Illuminate\Http\Request;
 
 class VehicleController extends Controller
@@ -13,18 +12,17 @@ class VehicleController extends Controller
     }
 
     public function index() {
-        $vehicles = Vehicle::with('user')->get(); // eager loading agar cepat
+        $vehicles = Vehicle::with('user')->latest()->get(); // eager loading agar cepat
         return view('vehicles.index', compact('vehicles'));
     }
 
     public function create() {
-        $users = User::all();
-        return view('vehicles.create', compact('users'));
+        return view('vehicles.create');
     }
 
     public function store(Request $request) {
         $request->validate([
-            'user_id' => 'required',
+            'owner_name' => 'required|string|max:255',
             'brand' => 'required',
             'model' => 'required',
             'year' => 'required|numeric',
@@ -33,7 +31,15 @@ class VehicleController extends Controller
         ]);
 
         try {
-            Vehicle::create($request->all());
+            Vehicle::create([
+                'owner_name' => $request->owner_name,
+                'brand' => $request->brand,
+                'model' => $request->model,
+                'year' => $request->year,
+                'license_plate' => $request->license_plate,
+                'color' => $request->color,
+                'user_id' => null,
+            ]);
             return redirect()->to(backend_route('admin.vehicles.index'))->with('success', 'Vehicle registered successfully!');
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Error: ' . $e->getMessage());
@@ -47,13 +53,12 @@ class VehicleController extends Controller
 
     public function edit($id) {
         $vehicle = Vehicle::findOrFail($id);
-        $users = User::all();
-        return view('vehicles.edit', compact('vehicle', 'users'));
+        return view('vehicles.edit', compact('vehicle'));
     }
 
     public function update(Request $request, $id) {
         $request->validate([
-            'user_id' => 'required',
+            'owner_name' => 'required|string|max:255',
             'brand' => 'required',
             'model' => 'required',
             'license_plate' => 'required|unique:vehicles,license_plate,'.$id
@@ -61,7 +66,14 @@ class VehicleController extends Controller
 
         try {
             $vehicle = Vehicle::findOrFail($id);
-            $vehicle->update($request->all());
+            $vehicle->update([
+                'owner_name' => $request->owner_name,
+                'brand' => $request->brand,
+                'model' => $request->model,
+                'year' => $request->year,
+                'license_plate' => $request->license_plate,
+                'color' => $request->color,
+            ]);
             return redirect()->to(backend_route('admin.vehicles.index'))->with('success', 'Vehicle updated successfully!');
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Update Failed!');

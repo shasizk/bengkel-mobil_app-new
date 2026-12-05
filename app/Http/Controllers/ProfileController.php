@@ -50,6 +50,7 @@ class ProfileController extends Controller
             'user' => $user,
             'bookings' => $bookings,
             'stats' => $stats,
+            'midtransClientKey' => config('services.midtrans.clientKey'),
             'title' => 'Riwayat Booking',
         ]);
     }

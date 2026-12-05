@@ -1,14 +1,14 @@
 @extends('be.master')
 
 @section('Booking')
-<div class="page-wrapper booking-page" style="margin-top: 30px;">
+<div class="page-wrapper" style="margin-top: 30px;">
     <div class="container-fluid">
         <div class="row">
             <div class="col-12">
                 <div class="card shadow-sm">
-                    <div class="card-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 bg-white">
+                    <div class="card-header d-flex justify-content-between align-items-center bg-white">
                         <h3 class="card-title text-primary fw-bold">Booking List</h3>
-                        <div class="booking-toolbar d-flex align-items-center gap-2 flex-wrap justify-content-start justify-content-md-end">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
                             <select class="form-select form-select-sm" data-table-filter="status" style="min-width: 160px;">
                                 <option value="">Semua Status</option>
                                 <option value="pending">Menunggu</option>
@@ -55,6 +55,11 @@
                                         <td>
                                             <span class="fw-bold">{{ $booking->vehicle->license_plate ?? 'N/A' }}</span><br>
                                             <small class="text-muted text-uppercase">{{ $booking->vehicle->brand ?? '' }} {{ $booking->vehicle->model ?? '' }}</small>
+                                            @if(($booking->booking_source ?? 'online') === 'offline')
+                                                <span class="badge bg-info mt-1">OFFLINE</span>
+                                            @else
+                                                <span class="badge bg-primary mt-1">ONLINE</span>
+                                            @endif
                                         </td>
                                         <td>
                                             @forelse($booking->services as $item)
@@ -81,9 +86,9 @@
                                         <td class="text-center">
                                             @php
                                                 $badgeClass = [
-                                                    'pending'     => 'warning',
-                                                    'confirmed'   => 'info',
-                                                    'in_progress' => 'primary',
+                                                    'pending'     => 'secondary',
+                                                    'confirmed'   => 'primary',
+                                                    'in_progress' => 'danger',
                                                     'completed'   => 'success',
                                                     'cancelled'   => 'danger'
                                                 ][$booking->status] ?? 'secondary';
@@ -108,8 +113,10 @@
                                         <td class="text-center">
                                             <a href="{{ backend_route('admin.booking.show', [$booking->id]) }}" class="btn btn-sm btn-outline-secondary mb-2 w-100">Detail</a>
 
-                                            @php($adminUser = $backendAuthUser)
-                                            @php($adminRole = $adminUser?->role)
+                                            @php
+                                                $adminUser = $backendAuthUser;
+                                                $adminRole = $adminUser?->role;
+                                            @endphp
 
                                             @if($adminRole === 'admin' && $booking->status == 'pending')
                                                 {{-- Tombol Terima atau Tolak --}}
@@ -120,6 +127,18 @@
                                                 <form action="{{ backend_route('admin.booking.updateStatus', [$booking->id, 'cancelled']) }}" method="POST" class="d-inline">
                                                     @csrf @method('PATCH')
                                                     <button type="submit" class="btn btn-sm btn-outline-danger shadow-sm">Cancel</button>
+                                                </form>
+
+                                            @elseif(
+                                                $adminRole === 'mekanik'
+                                                && ($booking->booking_source ?? 'online') === 'offline'
+                                                && $booking->status == 'pending'
+                                            )
+                                                <form action="{{ backend_route('admin.booking.updateStatus', [$booking->id, 'in_progress']) }}" method="POST">
+                                                    @csrf @method('PATCH')
+                                                    <button type="submit" class="btn btn-sm btn-primary w-100 shadow-sm">
+                                                        Ambil & Mulai Kerjakan
+                                                    </button>
                                                 </form>
 
                                             @elseif($adminRole === 'mekanik' && $booking->status == 'confirmed')
@@ -136,11 +155,22 @@
                                                     <button type="submit" class="btn btn-sm btn-dark w-100 shadow-sm">Konfirmasi Selesai</button>
                                                 </form>
 
-                                            @elseif(in_array($adminRole, ['admin', 'kasir'], true) && $booking->status == 'completed')
-                                                {{-- Tombol Langsung ke Transaksi --}}
-                                                <a href="{{ $booking->transaction ? backend_route('admin.transactions.show', [$booking->transaction->id]) : backend_route('admin.transactions.create', ['booking_id' => $booking->id]) }}" class="btn btn-sm btn-success w-100">
-                                                    <i class="mdi mdi-cash-multiple"></i> {{ $booking->transaction ? 'Lihat Payment' : 'Lanjut ke Payment' }}
-                                                </a>
+                                            @elseif(in_array($adminRole, ['admin', 'kasir', 'owner'], true) && $booking->transaction)
+                                                @if(($booking->transaction->payment->payment_status ?? 'unpaid') === 'paid')
+                                                    <span class="badge bg-success w-100 py-2">Sudah Dibayar</span>
+                                                @else
+                                                    <a href="{{ backend_route('admin.payment.create', [$booking->transaction->id]) }}" class="btn btn-sm btn-success w-100">
+                                                        <i class="mdi mdi-cash-multiple"></i> Lanjut ke Payment
+                                                    </a>
+                                                @endif
+
+                                            @elseif(in_array($adminRole, ['admin', 'kasir', 'owner'], true) && $booking->status === 'completed')
+                                                <form action="{{ backend_route('admin.booking.invoice', [$booking->id]) }}" method="POST">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-success w-100">
+                                                        <i class="mdi mdi-receipt-text-outline"></i> Buat Tagihan
+                                                    </button>
+                                                </form>
 
                                             @elseif($adminRole === 'admin' && $booking->status == 'confirmed')
                                                 <span class="text-muted small">Menunggu mekanik mulai kerja</span>
@@ -169,4 +199,62 @@
         </div>
     </div>
 </div>
+
+@php
+    $canSyncPayments = in_array($backendAuthUser?->role, ['admin', 'kasir', 'owner'], true);
+    $pendingPaymentSyncUrls = $canSyncPayments
+        ? $bookings
+            ->map(fn ($booking) => $booking->transaction?->payment)
+            ->filter(fn ($payment) => $payment
+                && ($payment->payment_status ?? 'unpaid') !== 'paid'
+                && in_array(strtolower((string) ($payment->payment_method ?? '')), ['qris', 'transfer', 'bank_transfer', 'credit_card', 'gopay', 'shopeepay'], true)
+                && ($payment->gateway_status ?? null) === 'pending')
+            ->map(fn ($payment) => backend_route('admin.payment.sync', [$payment->id]))
+            ->values()
+        : collect();
+@endphp
+
+@if($pendingPaymentSyncUrls->isNotEmpty())
+    <script>
+        (function () {
+            const paymentSyncUrls = @json($pendingPaymentSyncUrls);
+            let syncing = false;
+
+            async function syncPendingPayments() {
+                if (syncing || document.hidden) {
+                    return;
+                }
+
+                syncing = true;
+
+                try {
+                    const results = await Promise.all(paymentSyncUrls.map(async function (url) {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': @json(csrf_token()),
+                                'Accept': 'application/json'
+                            }
+                        });
+
+                        return response.ok ? response.json() : null;
+                    }));
+
+                    if (results.some(function (result) {
+                        return result && result.payment_status === 'paid';
+                    })) {
+                        window.location.reload();
+                    }
+                } catch (error) {
+                    console.error('Gagal menyinkronkan status pembayaran.', error);
+                } finally {
+                    syncing = false;
+                }
+            }
+
+            syncPendingPayments();
+            window.setInterval(syncPendingPayments, 20000);
+        })();
+    </script>
+@endif
 @endsection

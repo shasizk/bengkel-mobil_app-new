@@ -28,7 +28,21 @@ class BackendAuth
         $requested = $request?->query('ctx') ?? $request?->input('ctx');
 
         if (in_array($requested, self::BACKEND_GUARDS, true)) {
-            return $requested;
+            $requestedUser = Auth::guard($requested)->user();
+
+            if ($requestedUser && $requestedUser->role === $requested) {
+                return $requested;
+            }
+        }
+
+        $activeGuard = $request?->session()->get('active_backend_guard');
+
+        if (is_string($activeGuard) && in_array($activeGuard, self::BACKEND_GUARDS, true)) {
+            $activeUser = Auth::guard($activeGuard)->user();
+
+            if ($activeUser && $activeUser->role === $activeGuard) {
+                return $activeGuard;
+            }
         }
 
         foreach (self::BACKEND_GUARDS as $guard) {
@@ -61,6 +75,16 @@ class BackendAuth
 
             if ($user && in_array($user->role, $roles, true)) {
                 return $requested;
+            }
+        }
+
+        $activeGuard = $request?->session()->get('active_backend_guard');
+
+        if (is_string($activeGuard) && in_array($activeGuard, self::BACKEND_GUARDS, true)) {
+            $activeUser = Auth::guard($activeGuard)->user();
+
+            if ($activeUser && in_array($activeUser->role, $roles, true)) {
+                return $activeGuard;
             }
         }
 

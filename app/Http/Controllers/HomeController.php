@@ -63,11 +63,24 @@ class HomeController extends Controller
             ? $clientUser->vehicles()->orderBy('license_plate')->get()
             : collect();
 
+        $customerProfiles = $clientUser?->role === 'customer'
+            ? $clientUser->customerProfiles()->orderBy('name')->get()
+            : collect();
+
+        $bookingAvailability = booking_availability_calendar(30);
+        $workshopHours = [
+            'open_time' => (string) config('workshop.open_time', '08:00'),
+            'close_time' => (string) config('workshop.close_time', '17:00'),
+        ];
+
         return view('fe.booking.index', [
             'title' => 'Booking',
             'services' => $services,
             'clientUser' => $clientUser,
             'vehicles' => $vehicles,
+            'customerProfiles' => $customerProfiles,
+            'bookingAvailability' => $bookingAvailability,
+            'workshopHours' => $workshopHours,
         ]);
     }
 

@@ -4,147 +4,171 @@
   @php($profilePhoto = $user->profile_photo_url)
   @php($initials = $user->initials())
   @php($heroBackground = $profilePhoto ?: asset('fe/assets/images/hero_1.jpg'))
-  <style>
+  
+<style>
     .client-profile-shell {
-      background:
-        radial-gradient(circle at top left, rgba(13, 148, 136, 0.12), transparent 22%),
-        radial-gradient(circle at bottom right, rgba(14, 116, 144, 0.10), transparent 24%),
-        linear-gradient(180deg, #eef8fb 0%, #f8fbff 42%, #edf5f8 100%);
-      padding: 18px 0 40px;
+      background: 
+        radial-gradient(circle at top left, rgba(13, 148, 136, 0.08), transparent 25%),
+        radial-gradient(circle at bottom right, rgba(14, 116, 144, 0.06), transparent 25%),
+        linear-gradient(180deg, #f4f8fb 0%, #f9fbff 100%);
+      /* Menambahkan padding-top lebih besar agar konten tidak tertutup navbar yang melayang */
+      padding: 120px 0 60px !important; 
     }
     .client-profile-banner {
       position: relative;
       overflow: hidden;
-      border-radius: 28px;
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(8, 145, 178, 0.84));
-      min-height: 230px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.98), rgba(8, 145, 178, 0.88));
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      margin-top: 0; /* Dihapus karena jarak sudah diatasi oleh padding shell */
     }
     .client-profile-banner::before {
       content: "";
       position: absolute;
       inset: 0;
-      background-image:
-        linear-gradient(90deg, rgba(15, 23, 42, 0.94) 0%, rgba(15, 23, 42, 0.78) 42%, rgba(15, 23, 42, 0.3) 100%),
+      background-image: 
+        linear-gradient(90deg, rgba(15, 23, 42, 0.95) 0%, rgba(15, 23, 42, 0.8) 50%, rgba(15, 23, 42, 0.4) 100%),
         url('{{ $heroBackground }}');
       background-position: center;
       background-size: cover;
       background-repeat: no-repeat;
-      opacity: 0.42;
+      opacity: 0.35;
     }
     .client-profile-banner-content {
       position: relative;
       z-index: 1;
-      padding: 42px 40px;
+      padding: 36px 40px;
     }
     .client-profile-card {
       border: 1px solid rgba(15, 23, 42, 0.06);
-      background: rgba(255, 255, 255, 0.78) !important;
-      backdrop-filter: blur(14px);
-      box-shadow: 0 18px 38px rgba(15, 23, 42, 0.08);
+      background: #ffffff !important;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+      transition: all 0.3s ease;
     }
     .client-profile-card--dark {
-      background: linear-gradient(140deg, #0f172a 0%, #164e63 100%) !important;
+      background: linear-gradient(145deg, #0f172a 0%, #164e63 100%) !important;
       border: 0;
+      box-shadow: 0 14px 35px rgba(15, 23, 42, 0.15);
+    }
+    .form-control:focus {
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
     }
     @media (max-width: 991.98px) {
-      .client-profile-banner {
-        min-height: auto;
+      .client-profile-shell {
+        padding: 100px 0 40px !important;
       }
       .client-profile-banner-content {
-        padding: 32px 24px;
+        padding: 28px 20px;
       }
     }
   </style>
-  <div class="site-section pb-0 client-profile-shell">
+
+  <div class="client-profile-shell">
     <div class="container">
-      <div class="client-profile-banner shadow-sm">
+      <!-- Banner Section -->
+      <div class="client-profile-banner mb-4">
         <div class="client-profile-banner-content">
           <div class="row align-items-center">
             <div class="col-lg-8">
-              <p class="mb-2 text-uppercase" style="letter-spacing: .25em; color: rgba(255,255,255,.7); font-size: 12px;">Account Center</p>
-              <h1 class="text-white mb-3">My Profile</h1>
-              <p class="text-white mb-0" style="max-width: 680px; color: rgba(255,255,255,.78);">Kelola foto profil, data akun, dan keamanan akun Anda dari satu halaman yang rapi.</p>
+              <span class="d-inline-block mb-2 text-uppercase font-weight-bold" style="letter-spacing: .2em; color: #38bdf8; font-size: 11px;">Account Center</span>
+              <h1 class="text-white font-weight-bold mb-2" style="font-size: 28px;">My Profile</h1>
+              <p class="mb-0 text-white-50" style="max-width: 600px; font-size: 14px;">Kelola foto profil, data akun, dan keamanan akun Anda dengan mudah dari satu tempat.</p>
             </div>
-            <div class="col-lg-4 text-lg-right mt-4 mt-lg-0">
-              <a href="{{ route('home') }}" class="btn btn-light px-4 py-2" style="border-radius: 999px;">Kembali ke Home</a>
+            <div class="col-lg-4 text-lg-right mt-3 mt-lg-0">
+              <a href="{{ route('home') }}" class="btn btn-light px-4 py-2 font-weight-medium shadow-sm" style="border-radius: 50px; font-size: 14px;">
+                <i class="icon-arrow-left mr-2"></i>Kembali ke Home
+              </a>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <div class="site-section client-profile-shell pt-0">
-    <div class="container">
       @if (session('status') === 'profile-updated')
-        <div class="alert alert-success shadow-sm mb-4" style="border-radius: 18px;">
-          Profil berhasil diperbarui.
+        <div class="alert alert-success shadow-sm mb-4 border-0" style="border-radius: 14px; background-color: #d1fae5; color: #065f46;">
+          <i class="icon-check-circle mr-2"></i> Profil berhasil diperbarui.
         </div>
       @endif
 
-      <div class="row mb-4">
-        <div class="col-lg-5 mb-4">
-          <div class="client-profile-card client-profile-card--dark p-4 p-lg-5 text-white h-100 shadow" style="border-radius: 28px;">
-            <div class="text-center text-lg-start">
+      <!-- Main Content Grid -->
+      <div class="row">
+        <!-- Kolom Kiri: Informasi Singkat & Avatar -->
+        <div class="col-lg-4 mb-4">
+          <div class="client-profile-card client-profile-card--dark p-4 p-xl-4 text-white h-100" style="border-radius: 24px;">
+            <div class="text-center">
               @if ($profilePhoto)
-                <img src="{{ $profilePhoto }}" alt="{{ $user->name }}" id="clientProfilePreview" class="mb-4" style="width: 110px; height: 110px; object-fit: cover; border-radius: 28px; border: 4px solid rgba(255,255,255,.18);">
+                <img src="{{ $profilePhoto }}" alt="{{ $user->name }}" id="clientProfilePreview" class="mb-3 shadow" style="width: 100px; height: 100px; object-fit: cover; border-radius: 50%; border: 3px solid rgba(255,255,255,0.2);">
               @else
-                <div id="clientProfileFallback" class="d-inline-flex align-items-center justify-content-center mb-4" style="width: 110px; height: 110px; border-radius: 28px; font-size: 32px; font-weight: 700; color: #0f172a; background: linear-gradient(135deg, #bae6fd, #a7f3d0);">
+                <div id="clientProfileFallback" class="d-inline-flex align-items-center justify-content-center mb-3 shadow" style="width: 100px; height: 100px; border-radius: 50%; font-size: 30px; font-weight: 700; color: #0f172a; background: linear-gradient(135deg, #bae6fd, #a7f3d0);">
                   {{ $initials }}
                 </div>
-                <img src="" alt="{{ $user->name }}" id="clientProfilePreview" class="mb-4 d-none" style="width: 110px; height: 110px; object-fit: cover; border-radius: 28px; border: 4px solid rgba(255,255,255,.18);">
+                <img src="" alt="{{ $user->name }}" id="clientProfilePreview" class="mb-3 shadow d-none" style="width: 100px; height: 100px; object-fit: cover; border-radius: 50%; border: 3px solid rgba(255,255,255,0.2);">
               @endif
 
-              <div class="mb-4">
-                <span class="badge badge-pill px-3 py-2" style="background: rgba(255,255,255,.12); color: #dbeafe;">Customer Account</span>
-                <h3 class="text-white mt-3 mb-1">{{ $user->name }}</h3>
-                <p class="mb-0" style="color: rgba(255,255,255,.78);">{{ $user->email }}</p>
+              <div>
+                <span class="badge px-3 py-1 mb-2" style="background: rgba(255,255,255,0.1); color: #bae6fd; border-radius: 50px; font-size: 11px; font-weight: 500;">Customer Account</span>
+                <h4 class="text-white font-weight-bold mb-1" style="font-size: 18px;">{{ $user->name }}</h4>
+                <p class="text-white-50 mb-3" style="font-size: 13px; word-break: break-all;">{{ $user->email }}</p>
               </div>
             </div>
 
-            <div class="row mt-4">
-              <div class="col-6 mb-3">
-                <div class="p-3 h-100" style="border-radius: 20px; background: rgba(255,255,255,.08);">
-                  <small class="d-block text-uppercase" style="letter-spacing: .15em; color: rgba(255,255,255,.6);">No. HP</small>
-                  <strong>{{ $user->phone ?: '-' }}</strong>
+            <hr style="border-color: rgba(255,255,255,0.1); margin: 20px 0;">
+
+            <div class="row text-center">
+              <div class="col-6 pr-1">
+                <div class="p-2.5 h-100" style="border-radius: 14px; background: rgba(255,255,255,0.05);">
+                  <span class="d-block text-uppercase text-white-50 mb-1" style="font-size: 10px; letter-spacing: .1em;">No. HP</span>
+                  <strong style="font-size: 13px;">{{ $user->phone ?: '-' }}</strong>
                 </div>
               </div>
-              <div class="col-6 mb-3">
-                <div class="p-3 h-100" style="border-radius: 20px; background: rgba(255,255,255,.08);">
-                  <small class="d-block text-uppercase" style="letter-spacing: .15em; color: rgba(255,255,255,.6);">Kendaraan</small>
-                  <strong>{{ $stats['total_vehicles'] }}</strong>
+              <div class="col-6 pl-1">
+                <div class="p-2.5 h-100" style="border-radius: 14px; background: rgba(255,255,255,0.05);">
+                  <span class="d-block text-uppercase text-white-50 mb-1" style="font-size: 10px; letter-spacing: .1em;">Kendaraan</span>
+                  <strong style="font-size: 13px;">{{ $stats['total_vehicles'] }} Unit</strong>
                 </div>
               </div>
             </div>
 
-            <div class="mt-2">
-              <small class="d-block text-uppercase mb-2" style="letter-spacing: .15em; color: rgba(255,255,255,.6);">Alamat</small>
-              <p class="mb-0" style="color: rgba(255,255,255,.78);">{{ $user->address ?: 'Alamat belum diisi.' }}</p>
+            <div class="mt-3 p-3" style="border-radius: 14px; background: rgba(255,255,255,0.05);">
+              <span class="d-block text-uppercase text-white-50 mb-1" style="font-size: 10px; letter-spacing: .1em;">Alamat Utama</span>
+              <p class="mb-0 text-white-50" style="font-size: 13px; line-height: 1.4;">{{ $user->address ?: 'Alamat belum diisi.' }}</p>
             </div>
           </div>
         </div>
-        <div class="col-lg-7 mb-4">
-          <div class="row">
-            <div class="col-md-6 mb-3">
-              <div class="client-profile-card p-3 h-100" style="border-radius: 20px;">
-                <small class="text-muted d-block mb-1">Total Booking</small>
-                <h4 class="mb-0">{{ $stats['total_bookings'] }}</h4>
+
+        <!-- Kolom Kanan: Statistik, Update Profil & Ganti Password -->
+        <div class="col-lg-8">
+          <!-- Kartu Statistik Atas -->
+          <div class="row mb-4">
+            <div class="col-md-6 mb-3 mb-md-0">
+              <div class="client-profile-card p-3 px-4 d-flex align-items-center justify-content-between" style="border-radius: 18px;">
+                <div>
+                  <span class="text-muted d-block mb-1" style="font-size: 12px; font-weight: 500;">Total Booking</span>
+                  <h3 class="mb-0 font-weight-bold text-dark">{{ $stats['total_bookings'] }}</h3>
+                </div>
+                <div class="icon-wrap bg-light text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 45px; height: 45px;">
+                  <i class="icon-calendar" style="font-size: 18px;"></i>
+                </div>
               </div>
             </div>
-            <div class="col-md-6 mb-3">
-              <div class="client-profile-card p-3 h-100" style="border-radius: 20px;">
-                <small class="text-muted d-block mb-1">Booking Selesai</small>
-                <h4 class="mb-0">{{ $stats['completed_bookings'] }}</h4>
+            <div class="col-md-6">
+              <div class="client-profile-card p-3 px-4 d-flex align-items-center justify-content-between" style="border-radius: 18px;">
+                <div>
+                  <span class="text-muted d-block mb-1" style="font-size: 12px; font-weight: 500;">Booking Selesai</span>
+                  <h3 class="mb-0 font-weight-bold text-success">{{ $stats['completed_bookings'] }}</h3>
+                </div>
+                <div class="icon-wrap bg-light text-success rounded-circle d-flex align-items-center justify-content-center" style="width: 45px; height: 45px;">
+                  <i class="icon-check" style="font-size: 18px;"></i>
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="client-profile-card p-4 p-lg-5 shadow-sm mt-3" style="border-radius: 28px;">
-            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
-              <div>
-                <h4 class="text-primary mb-1">Update Profil</h4>
-                <p class="text-muted mb-0">Email akun di bawah ini adalah email yang dipakai untuk menerima notifikasi booking.</p>
-              </div>
+          <!-- Form Update Profil -->
+          <div class="client-profile-card p-4 p-lg-4 mb-4" style="border-radius: 20px;">
+            <div class="mb-4">
+              <h4 class="text-dark font-weight-bold mb-1" style="font-size: 18px;">Informasi Profil</h4>
+              <p class="text-muted mb-0" style="font-size: 13px;">Perbarui informasi profil dan alamat email akun Anda.</p>
             </div>
 
             <form method="POST" action="{{ route('client.profile.update') }}" enctype="multipart/form-data">
@@ -153,75 +177,78 @@
 
               <div class="form-row">
                 <div class="form-group col-md-6">
-                  <label>Nama Lengkap</label>
-                  <input type="text" name="name" value="{{ old('name', $user->name) }}" class="form-control" style="border-radius: 14px; min-height: 48px;" required>
-                  @error('name') <small class="text-danger d-block mt-2">{{ $message }}</small> @enderror
+                  <label class="font-weight-medium text-dark" style="font-size: 13px;">Nama Lengkap</label>
+                  <input type="text" name="name" value="{{ old('name', $user->name) }}" class="form-control" style="border-radius: 10px; height: 44px; font-size: 14px;" required>
+                  @error('name') <small class="text-danger d-block mt-1">{{ $message }}</small> @enderror
                 </div>
                 <div class="form-group col-md-6">
-                  <label>Email</label>
-                  <input type="email" name="email" value="{{ old('email', $user->email) }}" class="form-control" style="border-radius: 14px; min-height: 48px;" required>
-                  @error('email') <small class="text-danger d-block mt-2">{{ $message }}</small> @enderror
+                  <label class="font-weight-medium text-dark" style="font-size: 13px;">Email Notifikasi</label>
+                  <input type="email" name="email" value="{{ old('email', $user->email) }}" class="form-control" style="border-radius: 10px; height: 44px; font-size: 14px;" required>
+                  @error('email') <small class="text-danger d-block mt-1">{{ $message }}</small> @enderror
                 </div>
               </div>
 
               <div class="form-row">
                 <div class="form-group col-md-6">
-                  <label>No. HP</label>
-                  <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" class="form-control" style="border-radius: 14px; min-height: 48px;">
-                  @error('phone') <small class="text-danger d-block mt-2">{{ $message }}</small> @enderror
+                  <label class="font-weight-medium text-dark" style="font-size: 13px;">No. HP / WhatsApp</label>
+                  <input type="text" name="phone" value="{{ old('phone', $user->phone) }}" class="form-control" style="border-radius: 10px; height: 44px; font-size: 14px;">
+                  @error('phone') <small class="text-danger d-block mt-1">{{ $message }}</small> @enderror
                 </div>
                 <div class="form-group col-md-6">
-                  <label>Foto Profil</label>
-                  <input type="file" name="profile_photo" id="client_profile_photo" accept=".jpg,.jpeg,.png,.webp" class="form-control" style="border-radius: 14px; min-height: 48px;">
-                  @error('profile_photo') <small class="text-danger d-block mt-2">{{ $message }}</small> @enderror
+                  <label class="font-weight-medium text-dark" style="font-size: 13px;">Ganti Foto Profil</label>
+                  <input type="file" name="profile_photo" id="client_profile_photo" accept=".jpg,.jpeg,.png,.webp" class="form-control-file pt-1" style="font-size: 13px;">
+                  @error('profile_photo') <small class="text-danger d-block mt-1">{{ $message }}</small> @enderror
                 </div>
               </div>
 
-              <div class="form-group">
-                <label>Alamat</label>
-                <textarea name="address" rows="4" class="form-control" style="border-radius: 18px;">{{ old('address', $user->address) }}</textarea>
-                @error('address') <small class="text-danger d-block mt-2">{{ $message }}</small> @enderror
+              <div class="form-group mb-4">
+                <label class="font-weight-medium text-dark" style="font-size: 13px;">Alamat Lengkap</label>
+                <textarea name="address" rows="3" class="form-control" style="border-radius: 10px; font-size: 14px;">{{ old('address', $user->address) }}</textarea>
+                @error('address') <small class="text-danger d-block mt-1">{{ $message }}</small> @enderror
               </div>
 
-              <button type="submit" class="btn btn-primary px-4 py-2" style="border-radius: 999px;">Simpan Profil</button>
+              <button type="submit" class="btn btn-primary px-4 py-2 font-weight-medium shadow-sm" style="border-radius: 50px; font-size: 14px;">Simpan Perubahan</button>
             </form>
           </div>
 
-          <div class="client-profile-card p-4 p-lg-5 shadow-sm mt-3" style="border-radius: 28px;">
-            <h4 class="text-primary mb-3">Keamanan Akun</h4>
-            <p class="text-muted">Ganti password kapan saja untuk menjaga akun tetap aman.</p>
+          <!-- Form Keamanan Akun (Ganti Password) -->
+          <div class="client-profile-card p-4 p-lg-4" style="border-radius: 20px;">
+            <div class="mb-4">
+              <h4 class="text-dark font-weight-bold mb-1" style="font-size: 18px;">Keamanan Akun</h4>
+              <p class="text-muted mb-0" style="font-size: 13px;">Pastikan akun Anda menggunakan password yang aman dan diperbarui secara berkala.</p>
+            </div>
 
             <form method="POST" action="{{ route('client.password.update') }}">
               @csrf
               @method('PUT')
 
               <div class="form-group">
-                <label>Password Saat Ini</label>
-                <input type="password" name="current_password" class="form-control" style="border-radius: 14px; min-height: 48px;">
+                <label class="font-weight-medium text-dark" style="font-size: 13px;">Password Saat Ini</label>
+                <input type="password" name="current_password" class="form-control" style="border-radius: 10px; height: 44px; font-size: 14px;">
                 @if ($errors->updatePassword->has('current_password'))
-                  <small class="text-danger d-block mt-2">{{ $errors->updatePassword->first('current_password') }}</small>
+                  <small class="text-danger d-block mt-1">{{ $errors->updatePassword->first('current_password') }}</small>
                 @endif
               </div>
 
-              <div class="form-group">
-                <label>Password Baru</label>
-                <input type="password" name="password" class="form-control" style="border-radius: 14px; min-height: 48px;">
-                @if ($errors->updatePassword->has('password'))
-                  <small class="text-danger d-block mt-2">{{ $errors->updatePassword->first('password') }}</small>
-                @endif
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label class="font-weight-medium text-dark" style="font-size: 13px;">Password Baru</label>
+                  <input type="password" name="password" class="form-control" style="border-radius: 10px; height: 44px; font-size: 14px;">
+                  @if ($errors->updatePassword->has('password'))
+                    <small class="text-danger d-block mt-1">{{ $errors->updatePassword->first('password') }}</small>
+                  @endif
+                </div>
+                <div class="form-group col-md-6">
+                  <label class="font-weight-medium text-dark" style="font-size: 13px;">Konfirmasi Password Baru</label>
+                  <input type="password" name="password_confirmation" class="form-control" style="border-radius: 10px; height: 44px; font-size: 14px;">
+                  @if ($errors->updatePassword->has('password_confirmation'))
+                    <small class="text-danger d-block mt-1">{{ $errors->updatePassword->first('password_confirmation') }}</small>
+                  @endif
+                </div>
               </div>
 
-              <div class="form-group">
-                <label>Konfirmasi Password Baru</label>
-                <input type="password" name="password_confirmation" class="form-control" style="border-radius: 14px; min-height: 48px;">
-                @if ($errors->updatePassword->has('password_confirmation'))
-                  <small class="text-danger d-block mt-2">{{ $errors->updatePassword->first('password_confirmation') }}</small>
-                @endif
-              </div>
-
-              <button type="submit" class="btn btn-dark btn-block" style="border-radius: 999px;">Update Password</button>
+              <button type="submit" class="btn btn-dark px-4 py-2 font-weight-medium shadow-sm" style="border-radius: 50px; font-size: 14px;">Perbarui Password</button>
             </form>
-          </div>
           </div>
         </div>
       </div>
@@ -234,16 +261,11 @@
       const preview = document.getElementById('clientProfilePreview');
       const fallback = document.getElementById('clientProfileFallback');
 
-      if (!input || !preview) {
-        return;
-      }
+      if (!input || !preview) return;
 
       input.addEventListener('change', function (event) {
         const file = event.target.files && event.target.files[0];
-
-        if (!file) {
-          return;
-        }
+        if (!file) return;
 
         preview.src = URL.createObjectURL(file);
         preview.classList.remove('d-none');

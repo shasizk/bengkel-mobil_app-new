@@ -136,6 +136,16 @@
                         @if($paymentStatus !== 'paid' && !empty($payment->snap_token) && !empty($midtransClientKey) && !str_contains($midtransClientKey, 'xxxxxxxx'))
                             <button type="button" class="btn btn-primary btn-sm" id="show-qris-button">Buka Midtrans Snap</button>
                         @endif
+                        @if($paymentStatus !== 'paid')
+                            <form action="{{ backend_route('admin.payment.mark-paid', [$payment->id]) }}" method="POST">
+                                @csrf
+                                <button type="submit"
+                                        class="btn btn-success btn-sm"
+                                        onclick="return confirm('Konfirmasi pembayaran sudah diterima dan lunas?')">
+                                    Tandai Lunas
+                                </button>
+                            </form>
+                        @endif
                     </div>
                 @endif
 
@@ -185,7 +195,20 @@
 
         setInterval(function () {
             if (!document.hidden) {
-                window.location.reload();
+                fetch(@json(backend_route('admin.payment.sync', [$payment->id])), {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': @json(csrf_token()),
+                        'Accept': 'application/json'
+                    }
+                })
+                    .then(function (response) { return response.json(); })
+                    .then(function (data) {
+                        if (data.payment_status === 'paid') {
+                            window.location.reload();
+                        }
+                    })
+                    .catch(function () {});
             }
         }, 20000);
     </script>

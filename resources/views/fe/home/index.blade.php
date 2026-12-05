@@ -2,6 +2,7 @@
 
 @section('content')
   @php($filledStars = (int) round($averageRating))
+  @php($workshopStatus = $workshopStatus ?? workshop_status())
   <style>
     .home-section-tight {
       padding: 54px 0;
@@ -82,7 +83,7 @@
                 </li>
                 <li>
                   <span>Status booking</span>
-                  <span class="spec">Online</span>
+                  <span class="spec">{{ $workshopStatus['label'] ?? 'Buka' }}</span>
                 </li>
                 <li>
                   <span>Jam operasional</span>
@@ -210,6 +211,18 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="site-section py-4 bg-light">
+    <div class="container">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3 bg-white" style="border-radius: 16px; box-shadow: 0 12px 24px rgba(15, 23, 42, .06);">
+        <div>
+          <div class="text-uppercase text-muted small" style="letter-spacing: .12em;">Workshop Status</div>
+          <h5 class="mb-0">{{ $workshopStatus['message'] ?? 'Status bengkel aktif.' }}</h5>
+        </div>
+        <span class="badge badge-{{ $workshopStatus['badge_class'] ?? 'success' }} px-3 py-2">{{ strtoupper($workshopStatus['label'] ?? 'Buka') }}</span>
       </div>
     </div>
   </div>

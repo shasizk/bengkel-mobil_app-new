@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
 
 class BookingController extends Controller
 {
@@ -30,6 +31,115 @@ class BookingController extends Controller
     }
 
     public function store(Request $request)
+    {
+        $client = Auth::guard('client')->user();
+
+        if (! $client || $client->role !== 'customer') {
+            return $this->storeGuest($request);
+        }
+
+        $request->validate([
+            'customer_id' => 'nullable|string',
+            'vehicle_id' => 'required|string',
+            'booking_date' => 'required|date|after_or_equal:today',
+            'booking_time' => 'required|date_format:H:i',
+            'payment_preference' => 'nullable|in:cash,transfer,qris',
+            'complaint' => 'required|string',
+            'service_ids' => 'required|array|min:1',
+            'service_ids.*' => 'exists:services,id',
+        ]);
+
+        $this->validateBookingSchedule(
+            (string) $request->booking_date,
+            (string) $request->booking_time
+        );
+
+        $customerChoice = $request->input('customer_id', 'account'); // account | id profil | new
+        $vehicleChoice = $request->input('vehicle_id');              // id kendaraan | new
+        $newCustomer = null;
+        $newVehicle = null;
+
+        if ($customerChoice === 'new') {
+            $newCustomer = $request->validate([
+                'name' => 'required|string|max:255',
+                'email' => 'nullable|email|max:255',
+                'phone' => 'required|string|max:255',
+                'address' => 'nullable|string',
+            ]);
+        }
+
+        if ($vehicleChoice === 'new') {
+            $newVehicle = $request->validate([
+                'brand' => 'required|string|max:255',
+                'model' => 'required|string|max:255',
+                'year' => 'required|digits:4|integer|min:1900|max:' . now()->year,
+                'license_plate' => 'required|string|max:50',
+                'color' => 'required|string|max:50',
+            ]);
+        }
+
+        DB::transaction(function () use ($request, $client, $customerChoice, $vehicleChoice, $newCustomer, $newVehicle) {
+            // 1. Data customer: akun sendiri, profil tersimpan, atau profil baru
+            $profile = null;
+            if ($customerChoice === 'new') {
+                $profile = $client->customerProfiles()->create($newCustomer);
+            } elseif ($customerChoice !== 'account') {
+                $profile = $client->customerProfiles()->findOrFail($customerChoice);
+            }
+
+            // 2. Kendaraan: pilih yang lama atau simpan yang baru
+            if ($vehicleChoice === 'new') {
+                $plate = strtoupper(trim(preg_replace('/\s+/', ' ', $newVehicle['license_plate'])));
+                $existing = Vehicle::where('license_plate', $plate)->first();
+
+                if ($existing && (int) $existing->user_id !== (int) $client->id) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'license_plate' => 'Plat nomor ini sudah terdaftar pada akun lain.',
+                    ]);
+                }
+
+                $vehicle = $existing ?? new Vehicle();
+                $vehicle->fill([
+                    'user_id' => $client->id,
+                    'owner_name' => $profile?->name,
+                    'brand' => $newVehicle['brand'],
+                    'model' => $newVehicle['model'],
+                    'year' => $newVehicle['year'],
+                    'license_plate' => $plate,
+                    'color' => $newVehicle['color'],
+                ])->save();
+            } else {
+                $vehicle = $client->vehicles()->findOrFail($vehicleChoice);
+            }
+
+            // 4. Simpan booking dan layanannya
+            $booking = Booking::create([
+                'user_id' => $client->id,
+                'customer_profile_id' => $profile?->id,
+                'vehicle_id' => $vehicle->id,
+                'booking_date' => $request->booking_date,
+                'booking_time' => $request->booking_time,
+                'status' => 'pending',
+                'complaint' => $request->complaint,
+                'payment_preference' => $request->input('payment_preference', 'cash'),
+            ]);
+
+            foreach (Service::whereIn('id', $request->service_ids)->get() as $service) {
+                BookingService::create([
+                    'booking_id' => $booking->id,
+                    'service_id' => $service->id,
+                    'price' => $service->price,
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('client.history')
+            ->with('success', 'Booking berhasil dikirim. Riwayat booking Anda sudah diperbarui.')
+            ->with('booking_submitted', true);
+    }
+
+    public function storeGuest(Request $request)
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -49,6 +159,11 @@ class BookingController extends Controller
             'service_ids' => 'required|array|min:1',
             'service_ids.*' => 'exists:services,id',
         ]);
+
+        $this->validateBookingSchedule(
+            (string) $validated['booking_date'],
+            (string) $validated['booking_time']
+        );
 
         if (empty($validated['vehicle_id'])) {
             validator($request->all(), [
@@ -107,17 +222,6 @@ class BookingController extends Controller
                 $vehicle->save();
             }
 
-            $hasScheduleConflict = Booking::whereDate('booking_date', $validated['booking_date'])
-                ->where('booking_time', $validated['booking_time'])
-                ->whereNotIn('status', ['cancelled', 'completed'])
-                ->exists();
-
-            if ($hasScheduleConflict) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
-                    'booking_time' => 'Jadwal booking bentrok dengan booking lain. Pilih tanggal atau jam yang berbeda.',
-                ]);
-            }
-
             $booking = Booking::create([
                 'user_id' => $user->id,
                 'vehicle_id' => $vehicle->id,
@@ -149,6 +253,51 @@ class BookingController extends Controller
         return redirect()
             ->route('home')
             ->with('success', 'Booking berhasil dikirim dan sudah masuk ke daftar admin.');
+    }
+
+    protected function validateBookingSchedule(string $date, string $time): void
+    {
+        $selectedDateTime = Carbon::createFromFormat(
+            'Y-m-d H:i',
+            $date.' '.$time,
+            config('app.timezone', 'Asia/Jakarta')
+        );
+
+        if (! $selectedDateTime) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'booking_time' => 'Tanggal atau jam booking tidak valid.',
+            ]);
+        }
+
+        if ($selectedDateTime->lte(now())) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'booking_time' => 'Jam sudah terlewat. Pilih jam setelah waktu sekarang untuk hari ini.',
+            ]);
+        }
+
+        $openTime = (string) config('workshop.open_time', '08:00');
+        $closeTime = (string) config('workshop.close_time', '17:00');
+        $selectedTime = $selectedDateTime->format('H:i');
+
+        if ($selectedTime < $openTime || $selectedTime > $closeTime) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'booking_time' => 'Jam booking harus antara '.$openTime.' sampai '.$closeTime.'.',
+            ]);
+        }
+
+        $availability = booking_date_status($date);
+
+        if ($availability['is_full']) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'booking_date' => 'Tanggal ini sudah penuh. Silakan pilih tanggal lain.',
+            ]);
+        }
+
+        if (booking_time_conflict($date, $time)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'booking_time' => 'Sudah ada booking pada jam atau sekitar jam tersebut. Silakan pilih jam lain dengan jeda minimal 2 jam.',
+            ]);
+        }
     }
 
     /**
@@ -189,10 +338,15 @@ class BookingController extends Controller
             }
 
             if ($status === 'in_progress') {
-                if ($booking->status !== 'confirmed') {
+                $canStartOffline = $booking->booking_source === 'offline'
+                    && $booking->status === 'pending';
+                $canStartOnline = $booking->booking_source !== 'offline'
+                    && $booking->status === 'confirmed';
+
+                if (! $canStartOffline && ! $canStartOnline) {
                     return redirect()
                         ->to(backend_route('admin.booking.index'))
-                        ->with('error', 'Booking harus berstatus confirmed sebelum mulai dikerjakan.');
+                        ->with('error', 'Booking belum bisa mulai dikerjakan.');
                 }
 
                 if ($booking->mekanik_id && (int) $booking->mekanik_id !== (int) $authUser->id) {

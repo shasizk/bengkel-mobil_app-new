@@ -18,7 +18,9 @@ class Booking extends Model
         'booking_time', // Tambahkan ini karena ada di database kamu
         'status',
         'complaint',
+        'customer_profile_id',
         'payment_preference',
+        'booking_source',
     ];
 
     /**
@@ -54,6 +56,11 @@ class Booking extends Model
     public function transaction(): HasOne
     {
         return $this->hasOne(Transaction::class, 'booking_id');
+    }
+
+    public function customerProfile(): BelongsTo
+    {
+        return $this->belongsTo(CustomerProfile::class, 'customer_profile_id');
     }
 
     public function ratings(): HasMany

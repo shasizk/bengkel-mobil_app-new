@@ -50,8 +50,15 @@ class AuthenticatedSessionController extends Controller
         }
 
         $guard = $this->backendAuth->guardForRole($user->role);
-        Auth::guard($guard)->login($user, $request->boolean('remember'));
-        $this->refreshSessionAfterLogin($request);
+
+        foreach (['admin', 'owner', 'kasir', 'mekanik'] as $otherGuard) {
+            if ($otherGuard !== $guard) {
+                Auth::guard($otherGuard)->logout();
+            }
+        }
+
+        Auth::guard($guard)->login($user);
+        $this->refreshSessionAfterLogin($request, $guard);
 
         return match ($user->role) {
             'admin' => redirect()->route('admin.dashboard.index', ['ctx' => $guard]),
@@ -137,14 +144,19 @@ class AuthenticatedSessionController extends Controller
     protected function logoutAndInvalidate(Request $request, string $guard): void
     {
         Auth::guard($guard)->logout();
+        $request->session()->forget('active_backend_guard');
         $request->session()->regenerateToken();
     }
 
-    protected function refreshSessionAfterLogin(Request $request): void
+    protected function refreshSessionAfterLogin(Request $request, ?string $activeGuard = null): void
     {
-        // Rotate session ID after successful auth without invalidating CSRF tokens
-        // in other open tabs/role login pages.
         $request->session()->migrate(true);
+
+        if ($activeGuard) {
+            $request->session()->put('active_backend_guard', $activeGuard);
+        }
+
+        $request->session()->put('auth.login_date', now()->toDateString());
     }
 
     protected function resolveGuard(Request $request): string
