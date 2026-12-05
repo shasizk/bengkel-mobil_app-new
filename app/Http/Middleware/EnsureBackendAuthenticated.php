@@ -37,7 +37,6 @@ class EnsureBackendAuthenticated
         $request->setUserResolver(fn () => auth($guard)->user());
 
         if (in_array($request->method(), ['GET', 'HEAD'], true)
-            && is_string($requestedGuard)
             && $requestedGuard !== $guard) {
             return redirect()->to($request->fullUrlWithQuery(['ctx' => $guard]));
         }

@@ -377,10 +377,12 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   </head>
   <body>
-    @php($authUser = $backendAuthUser)
-    @php($authRole = $authUser->role ?? null)
-    @php($authPhoto = $authUser?->profile_photo_url)
-    @php($title = $title ?? '')
+    @php
+      $authUser = $backendAuthUser;
+      $authRole = $authUser->role ?? null;
+      $authPhoto = $authUser?->profile_photo_url;
+      $title = $title ?? '';
+    @endphp
     <div class="wrapper">
       <!-- Sidebar -->
       <div class="sidebar" data-background-color="dark">
@@ -495,19 +497,42 @@
               </li>
               @endif
               @if(in_array($authRole, ['admin', 'owner'], true))
-              <li class="nav-item {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">
+              <li class="nav-item {{ request()->routeIs('admin.transactions.*') && !request()->routeIs('admin.transactions.create') ? 'active' : '' }}">
                 <a href="{{ backend_route('admin.transactions.index') }}">
                   <i class="fas fa-receipt"></i>
                   <p>Transactions</p>
                 </a>
               </li>
               @endif
-             @if($authRole === 'kasir')
-              <li class="nav-item {{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">
-                <a href="{{ backend_route('admin.transactions.index') }}">
+              @if(in_array($authRole, ['admin', 'owner', 'kasir'], true))
+              @php
+                $paymentMenuActive = request()->routeIs('admin.payment.*')
+                  || request()->routeIs('admin.transactions.create')
+                  || ($authRole === 'kasir' && request()->routeIs('admin.transactions.*'));
+                $paymentListRoute = $authRole === 'kasir'
+                  ? 'admin.transactions.index'
+                  : 'admin.payment.index';
+              @endphp
+              <li class="nav-item {{ $paymentMenuActive ? 'active submenu' : 'submenu' }}">
+                <a data-bs-toggle="collapse" href="#paymentMenu" aria-expanded="{{ $paymentMenuActive ? 'true' : 'false' }}">
                   <i class="fas fa-credit-card"></i>
                   <p>Payment</p>
+                  <span class="caret"></span>
                 </a>
+                <div class="collapse {{ $paymentMenuActive ? 'show' : '' }}" id="paymentMenu">
+                  <ul class="nav nav-collapse">
+                    <li class="{{ $paymentMenuActive && !request()->routeIs('admin.transactions.create') ? 'active' : '' }}">
+                      <a href="{{ backend_route($paymentListRoute) }}">
+                        <span class="sub-item">Data Payment</span>
+                      </a>
+                    </li>
+                    <li class="{{ request()->routeIs('admin.transactions.create') ? 'active' : '' }}">
+                      <a href="{{ backend_route('admin.transactions.create') }}">
+                        <span class="sub-item">Transaksi Offline</span>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
               </li>
               @endif
               @if($authRole === 'admin')

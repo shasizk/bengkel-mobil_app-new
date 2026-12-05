@@ -15,9 +15,6 @@
                                 </div>
                             </div>
                             <div class="d-flex flex-wrap align-items-center gap-2 justify-content-end">
-                                <a href="{{ backend_route('admin.transactions.create') }}" class="btn btn-primary btn-sm">
-                                    + Transaksi Offline
-                                </a>
                                 <select class="form-select form-select-sm" data-table-filter="payment-status" style="min-width: 180px;">
                                     <option value="">Semua Status</option>
                                     <option value="unpaid">Belum Bayar</option>

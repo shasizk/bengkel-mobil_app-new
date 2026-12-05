@@ -18,9 +18,6 @@
                     <option value="transfer">Transfer / Debit</option>
                     <option value="qris">QRIS</option>
                 </select>
-                @if(in_array($backendAuthUser->role ?? null, ['admin', 'kasir', 'owner'], true))
-                    <a href="{{ backend_route('admin.transactions.create') }}" class="btn btn-primary btn-round">+ Transaksi Offline</a>
-                @endif
             </div>
         </div>
         <div class="card-body">
