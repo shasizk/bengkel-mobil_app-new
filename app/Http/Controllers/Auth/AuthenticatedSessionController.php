@@ -51,12 +51,6 @@ class AuthenticatedSessionController extends Controller
 
         $guard = $this->backendAuth->guardForRole($user->role);
 
-        foreach (['admin', 'owner', 'kasir', 'mekanik'] as $otherGuard) {
-            if ($otherGuard !== $guard) {
-                Auth::guard($otherGuard)->logout();
-            }
-        }
-
         Auth::guard($guard)->login($user);
         $this->refreshSessionAfterLogin($request, $guard);
 
